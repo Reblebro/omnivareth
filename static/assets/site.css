@@ -74,6 +74,13 @@ nav [aria-current]::after {
 .hero h1 span { color: var(--accent); }
 .lede { color: var(--text); font-size: clamp(1.05rem, 1.7vw, 1.2rem); max-width: 36rem; text-wrap: pretty; }
 .hero .lede { max-width: 33rem; }
+.development-notice {
+  max-width: 36rem; margin-top: 1.05rem; padding: .55rem 0 .55rem .85rem;
+  border-left: 2px solid var(--gold); color: var(--text); font-size: .92rem;
+}
+.development-notice strong { color: var(--gold); }
+.page-intro + .development-notice { margin-top: 0; }
+.prose .development-notice { margin-top: 1.05rem; }
 .hero-art {
   display: grid; place-items: center; position: relative;
   aspect-ratio: 1; width: 100%; margin-inline: auto;

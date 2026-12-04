@@ -38,7 +38,7 @@
   {
     "slug": "scale", "name": "!Scale", "field": "Game development", "status": "Public builds",
     "summary": "An original game development project.",
-    "detail": "!Scale is Omnivareth’s game development project. The public repository and release page provide source and playable builds for Windows and Linux.",
+    "detail": "!Scale is Omnivareth’s game development project. The public repository and release page provide source and early builds for Windows and Linux.",
     "source": "https://github.com/Reblebro/-Scale",
     "release": "https://github.com/Reblebro/-Scale/releases/tag/v0.8.25"
   }

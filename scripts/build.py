@@ -23,6 +23,11 @@ updates = read_data("updates")
 base = site["base_url"].rstrip("/") + "/"
 prefix = urlsplit(base).path
 email = escape(site["email"])
+founder_intro = f"Founded by {site['founder']}, Omnivareth develops independent software and researches autonomous intelligence."
+development_notice = (
+    '<p class="development-notice"><strong>Early development.</strong> '
+    'Our software is in very early development. Some features may be incomplete or may behave unexpectedly.</p>'
+)
 nav_pages = [
     ("", "Home"), ("technology/", "Technology"), ("research/", "Research"),
     ("development/", "Development"), ("collaboration/", "Collaboration"),
@@ -67,12 +72,13 @@ def render(route, title, description, content, *, active=None, indexed=True):
         "@id": base + "#organization",
         "name": site["name"],
         "url": base,
-        "description": site["description"],
+        "description": founder_intro,
         "email": site["email"],
         "logo": base + "assets/icon.png",
         "founder": {
             "@type": "Person", "@id": base + "about/#founder",
-            "name": site["founder"], "jobTitle": "Founder & CEO",
+            "name": site["founder"], "alternateName": site["founder_alias"],
+            "jobTitle": "Founder & CEO",
             "url": base + "about/",
             "sameAs": [site["github"]],
         },
@@ -164,12 +170,13 @@ def project_list(items):
 
 copytree(ROOT / "static", PUBLISH, dirs_exist_ok=True)
 (PUBLISH / ".nojekyll").touch()
-render("", "Omnivareth | Engineering beyond limitations", site["description"], f"""
+render("", "Omnivareth | Engineering beyond limitations", founder_intro, f"""
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
       <p class="eyebrow">Independent technology · Omnivareth</p>
       <h1 id="hero-title">Engineering beyond<br class="hero-break"> <span>limitations.</span></h1>
-      <p class="lede">Founded by Axl Frezen, Omnivareth develops independent software and researches autonomous intelligence.</p>
+      <p class="lede">{escape(founder_intro)}</p>
+      {development_notice}
       <div class="actions">
         {button("Explore technology", prefix + "technology/", "button primary")}
         {button("Research directions", prefix + "research/")}
@@ -195,6 +202,7 @@ render("", "Omnivareth | Engineering beyond limitations", site["description"], f
 
 render("technology/", "Technology | Omnivareth", "Explore Omnivareth’s software projects, from autonomous intelligence and operating systems to browsers, compatibility and games.", f"""
   {masthead("Portfolio", "Technology", "Seven projects explore different parts of the software stack. Each entry identifies what you can access today.")}
+  {development_notice}
   {project_list(projects)}
 """)
 
@@ -214,6 +222,7 @@ for project in projects:
     <h2>Development status</h2>
     <p class="status-label">{escape(project["status"])}</p>
     <p>{escape(project["detail"])}</p>
+    {development_notice}
     {links}
   </section>
 """, active="technology/")
@@ -251,10 +260,11 @@ render("collaboration/", "Collaboration | Omnivareth", "Collaborate with Omnivar
   </div>
 """)
 
-render("about/", "About Omnivareth | Axl Frezen, Founder & CEO", site["description"], f"""
+about_description = f"Learn about Omnivareth and its founder and CEO, {site['founder']}, known online as {site['founder_alias']}."
+render("about/", f"About Omnivareth | {site['founder']}, Founder & CEO", about_description, f"""
   {masthead("Organization", "About Omnivareth", site["description"])}
   <div class="essays">
-    <section id="founder"><h2>Axl Frezen</h2><p class="status-label">Founder &amp; CEO</p><p>Axl Frezen founded Omnivareth to explore what independent engineering can make possible across software, operating systems and intelligence.</p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></section>
+    <section id="founder"><h2>{escape(site['founder'])}</h2><p class="status-label">Founder &amp; CEO</p><p>{escape(site['founder'])}, known online as {escape(site['founder_alias'])}, founded Omnivareth to explore what independent engineering can make possible across software, operating systems and intelligence.</p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></section>
     <section><h2>{escape(site['tagline'])}</h2><p>Our long-term ambition is to build technology we can understand, maintain and adapt, from individual applications to the systems they depend on.</p></section>
     <section><h2>{escape(site['principle'])}</h2><p>We pursue control over our own engineering decisions while sharing findings and collaborating where the work benefits both sides.</p></section>
   </div>
