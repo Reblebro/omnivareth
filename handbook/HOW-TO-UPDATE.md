@@ -21,6 +21,8 @@ python3 scripts/preview.py
 
 Review the source and generated output, especially new links, headings and mobile layout. Stage the edited source and the regenerated files together. Use a pull request or a reviewed commit on `main`. Each update to `main` triggers publishing after Pages is enabled for `main` and `/docs`. Check the deployment result in the repository Actions tab and open the affected pages on the HTTPS site.
 
+The build checks sitemap routes, canonical URLs, page metadata, internal links and the Google ownership file. The source copy under `static/` must match the checksum in `content/site.json`. After Pages publishes, run `python3 scripts/validate.py --live --external` to compare the served site with `docs/` and check public links.
+
 ## Restore the prior version
 
 Identify the affected commit in the repository history. Revert the commit through a pull request or use `git revert <commit>` on a clean branch. Review the revert and merge it into `main`. This creates a recorded rollback and publishes the earlier content. Check the hosted page after Pages reports success.

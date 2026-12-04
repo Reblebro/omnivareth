@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Check generated or deployed Beacon pages without third-party dependencies."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from hashlib import sha256
+from html.parser import HTMLParser
+import json
+from pathlib import Path
+import re
+from urllib.error import HTTPError
+from urllib.parse import unquote, urljoin, urlsplit
+from urllib.request import urlopen
+from urllib.robotparser import RobotFileParser
+from xml.etree import ElementTree
+
+
+ROOT = Path(__file__).resolve().parent.parent
+PUBLISH = ROOT / "docs"
+SITEMAP_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+
+
+def require(condition, error):
+    if not condition:
+        raise ValueError(error)
+
+
+def load_json(filename):
+    return json.loads((ROOT / "content" / filename).read_text(encoding="utf-8"))
+
+
+class Page(HTMLParser):
+    def __init__(self, body):
+        super().__init__()
+        self.links = []
+        self.assets = []
+        self.ids = set()
+        self.metadata = {}
+        self.canonicals = []
+        self.schemas = []
+        self.title = ""
+        self.in_title = self.in_main = self.in_json = False
+        self.main_text = []
+        self.main_count = self.heading_count = 0
+        self.feed(body.decode("utf-8"))
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if identifier := attributes.get("id"):
+            self.ids.add(identifier)
+        if tag == "main":
+            self.in_main = True
+            self.main_count += 1
+        if tag == "h1":
+            self.heading_count += 1
+        if tag == "title":
+            self.in_title = True
+        if tag == "script" and attributes.get("type") == "application/ld+json":
+            self.in_json = True
+        if tag == "a" and "href" in attributes:
+            self.links.append(attributes["href"])
+        if tag == "img":
+            require("alt" in attributes, "Image needs an alt attribute")
+            self.assets.append(attributes["src"])
+        if tag == "link":
+            if attributes.get("rel") == "canonical":
+                self.canonicals.append(attributes["href"])
+            elif attributes.get("rel") in {"stylesheet", "icon", "apple-touch-icon"}:
+                self.assets.append(attributes["href"])
+        if tag == "meta" and (key := attributes.get("name") or attributes.get("property")):
+            self.metadata[key.lower()] = attributes.get("content", "")
+
+    def handle_endtag(self, tag):
+        if tag == "main":
+            self.in_main = False
+        if tag == "title":
+            self.in_title = False
+        if tag == "script":
+            self.in_json = False
+
+    def handle_data(self, data):
+        if self.in_title:
+            self.title += data
+        if self.in_json:
+            self.schemas.append(json.loads(data))
+        elif self.in_main and data.strip():
+            self.main_text.append(" ".join(data.split()))
+
+
+def fetch(url):
+    with urlopen(url, timeout=15) as response:
+        return response.status, response.url, response.headers.get("X-Robots-Tag", ""), response.read()
+
+
+def blocks_indexing(value):
+    return bool(re.search(r"\b(?:noindex|none)\b", value, re.I))
+
+
+def audit(live=False, *, external=False):
+    site = load_json("site.json")
+    projects = load_json("projects.json")
+    base = site["base_url"].rstrip("/") + "/"
+    require(urlsplit(base).scheme == "https", "Canonical site base must use HTTPS")
+    source = "live HTTPS" if live else "generated docs"
+    verification = site["google_verification"]
+    proof_filename = verification["filename"]
+    source_proof = (ROOT / "static" / proof_filename).read_bytes()
+    require(sha256(source_proof).hexdigest() == verification["sha256"], "Verification source was modified")
+
+    def local_path(url):
+        parsed = urlsplit(url)
+        require(url.startswith(base), f"Resource outside the site root: {url}")
+        path = PUBLISH / unquote(parsed.path[len(urlsplit(base).path):])
+        require(path.resolve().is_relative_to(PUBLISH.resolve()), f"Invalid site path: {url}")
+        return path / "index.html" if parsed.path.endswith("/") else path
+
+    def site_resource(url):
+        local = local_path(url).read_bytes()
+        if not live:
+            return local
+        status, final, robots_header, contents = fetch(url)
+        require(status == 200 and final == url, f"Canonical HTTPS resource redirected or failed: {url}")
+        require(not blocks_indexing(robots_header), f"Robots header excludes {url}")
+        require(local == contents, f"Live resource differs from committed output: {url}")
+        return contents
+
+    sitemap_url = urljoin(base, "sitemap.xml")
+    sitemap = ElementTree.fromstring(site_resource(sitemap_url))
+    require(sitemap.tag == SITEMAP_NS + "urlset", "Invalid sitemap XML namespace or root")
+    urls = [node.text for node in sitemap.findall(SITEMAP_NS + "url/" + SITEMAP_NS + "loc")]
+    expected_routes = ["", "technology/", "research/", "development/", "collaboration/", "about/", "contact/"]
+    project_routes = {f"technology/{project['slug']}/": project for project in projects}
+    expected_urls = {urljoin(base, route) for route in [*expected_routes, *project_routes]}
+    require(len(urls) == len(expected_urls) and set(urls) == expected_urls, "Sitemap has missing, duplicate or unexpected routes")
+    robots_url = urljoin(base, "robots.txt")
+    robots_body = site_resource(robots_url).decode()
+    require(f"Sitemap: {sitemap_url}" in robots_body.splitlines(), "Project robots file has the wrong sitemap")
+    project_robots = RobotFileParser()
+    project_robots.parse(robots_body.splitlines())
+    proof_url = urljoin(base, proof_filename)
+    require(site_resource(proof_url) == source_proof, "Published verification bytes differ from the original")
+
+    host_robots_status = None
+    http_redirect = None
+    if live:
+        host_robots_url = urljoin(base, "/robots.txt")
+        try:
+            host_robots_status, _, _, host_body = fetch(host_robots_url)
+        except HTTPError as error:
+            host_robots_status = error.code
+            require(error.code == 404, f"Unexpected host robots status: {error.code}")
+        else:
+            host_rules = RobotFileParser()
+            host_rules.parse(host_body.decode().splitlines())
+            require(all(host_rules.can_fetch("Googlebot", url) for url in urls), "Host robots excludes a sitemap page")
+        _, http_redirect, _, _ = fetch(base.replace("https://", "http://", 1))
+        require(http_redirect == base, "HTTP home does not resolve to its HTTPS canonical")
+
+    def audit_page(url):
+        html = site_resource(url)
+        page = Page(html)
+        require(not any(blocks_indexing(page.metadata.get(key, "")) for key in ("robots", "googlebot")), f"Indexing directive on {url}")
+        require(project_robots.can_fetch("Googlebot", url), f"Project robots excludes {url}")
+        require(page.canonicals == [url] and page.metadata.get("og:url") == url, f"Canonical or social URL mismatch on {url}")
+        require(page.main_count == page.heading_count == 1, f"Expected one main landmark and H1 on {url}")
+        for key in ("description", "viewport", "og:title", "og:description", "og:image", "twitter:title", "twitter:description"):
+            require(page.metadata.get(key), f"Missing {key} on {url}")
+        require(page.title.strip() and len(" ".join(page.main_text)) > 100, f"Missing meaningful title or HTML content on {url}")
+        page.assets.append(page.metadata["og:image"])
+        return url, page
+
+    with ThreadPoolExecutor(max_workers=6) as workers:
+        pages = dict(workers.map(audit_page, urls))
+
+    for field, values in [
+        ("titles", [page.title for page in pages.values()]),
+        ("descriptions", [page.metadata["description"] for page in pages.values()]),
+        ("main content", [" ".join(page.main_text) for page in pages.values()]),
+    ]:
+        normalized = {" ".join(value.split()).casefold() for value in values}
+        require(len(normalized) == len(urls), f"Duplicate page {field}")
+
+    home_schema, = pages[base].schemas
+    founder = home_schema.get("founder", {})
+    require(home_schema.get("@type") == "Organization" and home_schema.get("name") == site["name"]
+            and home_schema.get("url") == base and home_schema.get("email") == site["email"], "Organization schema mismatch")
+    require(founder.get("@type") == "Person" and founder.get("name") == site["founder"]
+            and founder.get("alternateName") == site["founder_alias"] and site["github"] in founder.get("sameAs", []), "Founder schema mismatch")
+    about_schema, = pages[urljoin(base, "about/")].schemas
+    require(about_schema == {"@context": "https://schema.org", **founder}, "About and home founder schema differ")
+    for route, project in project_routes.items():
+        if software := project.get("software"):
+            app, = pages[urljoin(base, route)].schemas
+            require(app.get("@type") == "SoftwareApplication" and app.get("name") == project["name"]
+                    and app.get("url") == urljoin(base, route) and app.get("operatingSystem") == software["platforms"]
+                    and app.get("softwareVersion") == software["version"], f"Software schema mismatch for {route}")
+
+    internal_assets = set()
+    external_links = set()
+    local_link_count = 0
+    for url, page in pages.items():
+        for href in page.links:
+            target = urljoin(url, href)
+            parts = urlsplit(target)
+            if parts.scheme == "mailto":
+                require(parts.path == site["email"], f"Incorrect business email on {url}")
+                continue
+            if (parts.scheme, parts.netloc) != (urlsplit(base).scheme, urlsplit(base).netloc):
+                require(parts.scheme == "https", f"Unexpected non-HTTPS link on {url}")
+                external_links.add(target)
+                continue
+            destination = parts._replace(fragment="", query="").geturl()
+            require(destination in pages, f"Broken internal link from {url} to {target}")
+            require(not parts.fragment or unquote(parts.fragment) in pages[destination].ids, f"Broken fragment from {url} to {target}")
+            local_link_count += 1
+        for asset in page.assets:
+            absolute = urljoin(url, asset)
+            require(absolute.startswith(base), f"Unexpected external asset: {absolute}")
+            internal_assets.add(absolute)
+
+    with ThreadPoolExecutor(max_workers=6) as workers:
+        list(workers.map(site_resource, sorted(internal_assets)))
+
+    external_results = []
+    if external:
+        with ThreadPoolExecutor(max_workers=6) as workers:
+            responses = workers.map(fetch, sorted(external_links))
+            for url, (status, final, _, _) in zip(sorted(external_links), responses):
+                require(status == 200 and final.startswith("https://"), f"External link failed: {url}")
+                external_results.append({"url": url, "status": status, "final": final})
+    return {
+        "source": source, "checked_at": datetime.now(timezone.utc).isoformat(),
+        "verification_url": proof_url, "verification_sha256": verification["sha256"],
+        "sitemap_url": sitemap_url, "project_robots": robots_url, "host_robots_status": host_robots_status,
+        "http_home_final": http_redirect, "internal_link_occurrences": local_link_count,
+        "local_assets": sorted(internal_assets), "external_links": external_results,
+        "pages": [{"url": url, "title": page.title, "description": page.metadata["description"],
+                   "canonical": page.canonicals[0], "main_text_words": len(" ".join(page.main_text).split()),
+                   "structured_data": [item["@type"] for item in page.schemas]} for url, page in pages.items()],
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", help="check the current live HTTPS site against generated output")
+    parser.add_argument("--external", action="store_true", help="also fetch all external links")
+    parser.add_argument("--json", type=Path, help="write an audit record")
+    args = parser.parse_args()
+    try:
+        result = audit(args.live, external=args.external)
+    except (OSError, ValueError, KeyError, ElementTree.ParseError) as error:
+        parser.exit(1, f"Validation failed. {error}\n")
+    if args.json:
+        args.json.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Validated {len(result['pages'])} pages and ownership verification in {result['source']}.")

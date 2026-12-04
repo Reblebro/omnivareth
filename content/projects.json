@@ -1,45 +1,47 @@
 [
   {
     "slug": "naroth", "name": "Naroth", "field": "Autonomous intelligence", "status": "Research initiative",
-    "summary": "Independent intelligence and autonomous software development.",
-    "detail": "Naroth investigates how an intelligence system can plan, implement and verify software changes with human oversight. The research focuses on carrying forward useful engineering context, checking results against explicit requirements and making work reviewable."
+    "summary": "Research into independent intelligence and autonomous software development.",
+    "detail": "Naroth investigates how an intelligence system could carry a software change from requirements through implementation and verification. The research focuses on preserving decisions across work sessions and producing reviewable evidence for humans. Naroth has no public release."
   },
   {
-    "slug": "voramnia", "name": "Voramnia", "field": "Operating systems", "status": "Public source",
-    "summary": "An independently engineered operating system.",
-    "detail": "Voramnia explores operating system design with independent control over the software stack as a long-term goal. The public repository is the place to follow its current development and review available project material.",
+    "slug": "voramnia", "name": "Voramnia", "field": "Operating systems", "status": "Public design",
+    "summary": "An experimental x86-64 operating system design.",
+    "detail": "Voramnia explores independent control of the operating system stack on x86-64. Its public design describes a potential environment for Naroth. The repository documents the direction, and a bootable public build is still pending.",
     "source": "https://github.com/Reblebro/Voramnia"
   },
   {
     "slug": "aether", "name": "Aether", "field": "Web software", "status": "Public preview",
-    "summary": "Web browser development.",
-    "detail": "Aether is Omnivareth’s browser development project. Its public preview provides a release for hands-on evaluation alongside the source repository. The release notes describe the current build and platform downloads.",
+    "summary": "A lightweight web browser with Linux and Windows preview builds.",
+    "detail": "Aether’s v0.3.14-preview.1 ships 64-bit Linux and Windows packages. The Linux preview adds opt-in update checks and a confirmation step before restarting into a staged update. The Windows preview installer is unsigned and its update support is still in development.",
     "source": "https://github.com/Reblebro/Aether",
-    "release": "https://github.com/Reblebro/Aether/releases/tag/v0.3.14-preview.1"
+    "release": "https://github.com/Reblebro/Aether/releases/tag/v0.3.14-preview.1",
+    "software": {"version": "0.3.14-preview.1", "platforms": "Linux, Windows", "category": "BrowserApplication"}
   },
   {
-    "slug": "nexio", "name": "Nexio", "field": "Compatibility and emulation", "status": "Public source",
-    "summary": "Application compatibility and emulation technology.",
-    "detail": "Nexio explores ways to run applications across different software environments. Compatibility work starts with identifying where applications fail, reproducing those failures and testing changes against concrete cases.",
+    "slug": "nexio", "name": "Nexio", "field": "Compatibility and emulation", "status": "Early concept",
+    "summary": "Android application emulation with an emphasis on efficiency.",
+    "detail": "Nexio explores how to run Android applications with less overhead on a host system. The public repository records that goal. Compatibility results, supported hosts and downloadable builds remain to be published.",
     "source": "https://github.com/Reblebro/Nexio"
   },
   {
     "slug": "parallax", "name": "Parallax", "field": "Mobile intelligence", "status": "Public source",
-    "summary": "Mobile intelligence integration.",
-    "detail": "Parallax is an exploration of how intelligence can fit into mobile software and workflows. The public repository provides a view of the development work.",
+    "summary": "An experimental mobile web app for interacting with a paired host.",
+    "detail": "Parallax’s public prototype combines a progressive web app with a local bridge. It exposes paired host information and chat, with read-only development observations and reviewed update staging. The repository documents the prototype and setup.",
     "source": "https://github.com/Reblebro/Parallax"
   },
   {
-    "slug": "moros", "name": "Moros", "field": "Software access", "status": "Public source",
-    "summary": "An application launcher and unified software access.",
-    "detail": "Moros explores how a single launcher can make software easier to find and open. The project focuses on reducing friction between choosing an application and using it.",
+    "slug": "moros", "name": "Moros", "field": "Software access", "status": "Early concept",
+    "summary": "A launcher concept for finding and opening software in one place.",
+    "detail": "Moros, also described as Orbit Launcher in its public repository, explores how one interface could organize and launch applications. The repository describes the concept. Supported platforms and a public installer remain to be published.",
     "source": "https://github.com/Reblebro/Moros"
   },
   {
     "slug": "scale", "name": "!Scale", "field": "Game development", "status": "Public builds",
-    "summary": "An original game development project.",
-    "detail": "!Scale is Omnivareth’s game development project. The public repository and release page provide source and early builds for Windows and Linux.",
+    "summary": "A single-player exploration and building game with scale-changing mechanics.",
+    "detail": "!Scale combines changes in player scale with exploration, mining and building. The Ascension v0.8.25 release offers early Windows and Linux builds with vertical aiming and gyro input updates. Gyro validation on a physical controller is still pending. The public source is MIT-licensed.",
     "source": "https://github.com/Reblebro/-Scale",
-    "release": "https://github.com/Reblebro/-Scale/releases/tag/v0.8.25"
+    "release": "https://github.com/Reblebro/-Scale/releases/tag/v0.8.25",
+    "software": {"version": "0.8.25", "platforms": "Windows, Linux", "category": "GameApplication"}
   }
 ]

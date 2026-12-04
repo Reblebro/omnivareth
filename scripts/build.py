@@ -7,6 +7,7 @@ from shutil import copytree
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 import json
+from validate import audit
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +35,20 @@ nav_pages = [
     ("about/", "About"), ("contact/", "Contact"),
 ]
 pages = []
+founder_schema = {
+    "@type": "Person", "@id": base + "about/#founder",
+    "name": site["founder"], "alternateName": site["founder_alias"],
+    "jobTitle": "Founder & CEO", "url": base + "about/",
+    "sameAs": [site["github"]],
+    "worksFor": {"@id": base + "#organization"},
+}
+organization_schema = {
+    "@type": "Organization", "@id": base + "#organization",
+    "name": site["name"], "url": base,
+    "description": founder_intro, "email": site["email"],
+    "logo": base + "assets/icon.png",
+    "slogan": site["tagline"], "founder": founder_schema,
+}
 
 
 def path(route=""):
@@ -60,33 +75,16 @@ def masthead(label, title, lead):
   </header>"""
 
 
-def render(route, title, description, content, *, active=None, indexed=True):
+def render(route, title, description, content, *, active=None, indexed=True, schema=None):
     brand = escape(site["name"])
     title = escape(title)
     description = escape(description)
     canonical = escape(base + route)
     social_image = escape(base + "assets/share.png")
-    schema = {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "@id": base + "#organization",
-        "name": site["name"],
-        "url": base,
-        "description": founder_intro,
-        "email": site["email"],
-        "logo": base + "assets/icon.png",
-        "founder": {
-            "@type": "Person", "@id": base + "about/#founder",
-            "name": site["founder"], "alternateName": site["founder_alias"],
-            "jobTitle": "Founder & CEO",
-            "url": base + "about/",
-            "sameAs": [site["github"]],
-        },
-    }
-    structured = (
-        '<script type="application/ld+json">' + json.dumps(schema).replace("<", "\\u003c") + "</script>"
-        if route == "" else ""
-    )
+    structured = ""
+    if schema:
+        properties = {"@context": "https://schema.org", **schema}
+        structured = '<script type="application/ld+json">' + json.dumps(properties).replace("<", "\\u003c") + "</script>"
     metadata = (
         f'<link rel="canonical" href="{canonical}">' if indexed
         else '<meta name="robots" content="noindex">'
@@ -198,7 +196,7 @@ render("", "Omnivareth | Engineering beyond limitations", founder_intro, f"""
     <div><p>We look for work both teams can use, from reproducible defect reports to compatibility testing and engineering improvements.</p>
     <a class="text-link" href="{path("collaboration/")}">Work with Omnivareth <span aria-hidden="true">↗</span></a></div>
   </section>
-""")
+""", schema=organization_schema)
 
 render("technology/", "Technology | Omnivareth", "Explore Omnivareth’s software projects, from autonomous intelligence and operating systems to browsers, compatibility and games.", f"""
   {masthead("Portfolio", "Technology", "Seven projects explore different parts of the software stack. Each entry identifies what you can access today.")}
@@ -208,14 +206,24 @@ render("technology/", "Technology | Omnivareth", "Explore Omnivareth’s softwar
 
 for project in projects:
     name = project["name"]
+    route = "technology/" + project["slug"] + "/"
     actions = []
     if source := project.get("source"):
         actions.append(button(f"{name} source", source))
     if release := project.get("release"):
         actions.append(button(f"{name} release", release, "button primary"))
     links = '<div class="actions">' + "".join(actions) + "</div>" if actions else ""
-    render("technology/" + project["slug"] + "/", f"{name} | Omnivareth Technology",
-           project["summary"] + " An Omnivareth project.", f"""
+    app_schema = None
+    if software := project.get("software"):
+        app_schema = {
+            "@type": "SoftwareApplication", "@id": base + route + "#software",
+            "name": name, "url": base + route, "description": project["summary"],
+            "applicationCategory": software["category"], "operatingSystem": software["platforms"],
+            "softwareVersion": software["version"], "publisher": {"@id": base + "#organization"},
+            "sameAs": [project["source"]],
+        }
+    render(route, f"{name} | {project['field']} | Omnivareth",
+           project["summary"], f"""
   <a class="back-link" href="{path("technology/")}"><span aria-hidden="true">←</span> All technology projects</a>
   {masthead(project["field"], name, project["summary"])}
   <section class="prose">
@@ -225,7 +233,7 @@ for project in projects:
     {development_notice}
     {links}
   </section>
-""", active="technology/")
+""", active="technology/", schema=app_schema)
 
 render("research/", "Research | Omnivareth", "Research directions at Omnivareth include autonomous development, knowledge architectures, distributed intelligence and technological independence.", f"""
   {masthead("Research", "Research directions", "We investigate how independent software systems can retain knowledge, coordinate work and produce engineering results people can verify.")}
@@ -264,11 +272,11 @@ about_description = f"Learn about Omnivareth and its founder and CEO, {site['fou
 render("about/", f"About Omnivareth | {site['founder']}, Founder & CEO", about_description, f"""
   {masthead("Organization", "About Omnivareth", site["description"])}
   <div class="essays">
-    <section id="founder"><h2>{escape(site['founder'])}</h2><p class="status-label">Founder &amp; CEO</p><p>{escape(site['founder'])}, known online as {escape(site['founder_alias'])}, founded Omnivareth to explore what independent engineering can make possible across software, operating systems and intelligence.</p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></section>
+    <section id="founder"><h2>{escape(site['founder'])}</h2><p class="status-label">Founder &amp; CEO</p><p>{escape(site['founder'])}, who uses the online alias {escape(site['founder_alias'])}, founded Omnivareth to explore what independent engineering can make possible across software, operating systems and intelligence.</p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></section>
     <section><h2>{escape(site['tagline'])}</h2><p>Our long-term ambition is to build technology we can understand, maintain and adapt, from individual applications to the systems they depend on.</p></section>
     <section><h2>{escape(site['principle'])}</h2><p>We pursue control over our own engineering decisions while sharing findings and collaborating where the work benefits both sides.</p></section>
   </div>
-""")
+""", schema=founder_schema)
 
 render("contact/", "Contact | Omnivareth", "Contact Omnivareth at Omnivareth@protonmail.com for technical collaboration and public project inquiries.", f"""
   {masthead("Contact", "Get in touch", "Contact Omnivareth about technical collaboration, public projects or reproducible engineering findings.")}
@@ -290,4 +298,5 @@ for url in pages:
 ET.indent(sitemap)
 ET.ElementTree(sitemap).write(PUBLISH / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 (PUBLISH / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
-print(f"Rendered {len(pages)} indexable pages for {base}")
+audit()
+print(f"Rendered and validated {len(pages)} indexable pages for {base}")
