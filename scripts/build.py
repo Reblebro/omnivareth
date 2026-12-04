@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""Render the public Omnivareth site using only the Python standard library."""
+from datetime import date
+from html import escape
+from pathlib import Path
+from shutil import copytree
+from urllib.parse import urlsplit
+from xml.etree import ElementTree as ET
+import json
+
+
+ROOT = Path(__file__).resolve().parent.parent
+PUBLISH = ROOT / "docs"
+
+
+def read_data(name):
+    return json.loads((ROOT / "content" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+site = read_data("site")
+projects = read_data("projects")
+updates = read_data("updates")
+base = site["base_url"].rstrip("/") + "/"
+prefix = urlsplit(base).path
+email = escape(site["email"])
+nav_pages = [
+    ("", "Home"), ("technology/", "Technology"), ("research/", "Research"),
+    ("development/", "Development"), ("collaboration/", "Collaboration"),
+    ("about/", "About"), ("contact/", "Contact"),
+]
+pages = []
+
+
+def path(route=""):
+    return escape(prefix + route, quote=True)
+
+
+def button(label, href, cls="button"):
+    return f'<a class="{cls}" href="{escape(href)}">{escape(label)} <span aria-hidden="true">↗</span></a>'
+
+
+def navigation(active):
+    links = []
+    for route, label in nav_pages:
+        current = ' aria-current="page"' if route == active else ""
+        links.append(f'<a href="{path(route)}"{current}>{label}</a>')
+    return "\n".join(links)
+
+
+def masthead(label, title, lead):
+    return f"""<header class="page-intro">
+    <p class="eyebrow">{escape(label)}</p>
+    <h1>{escape(title)}</h1>
+    <p class="lede">{escape(lead)}</p>
+  </header>"""
+
+
+def render(route, title, description, content, *, active=None, indexed=True):
+    brand = escape(site["name"])
+    title = escape(title)
+    description = escape(description)
+    canonical = escape(base + route)
+    logo = escape(base + "assets/omnivareth-logo.webp")
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "@id": base + "#organization",
+        "name": site["name"],
+        "url": base,
+        "description": site["description"],
+        "email": site["email"],
+        "logo": base + "assets/icon.png",
+        "founder": {
+            "@type": "Person", "@id": base + "about/#founder",
+            "name": site["founder"], "jobTitle": "Founder & CEO",
+            "url": base + "about/",
+            "sameAs": [site["github"]],
+        },
+    }
+    structured = (
+        '<script type="application/ld+json">' + json.dumps(schema).replace("<", "\\u003c") + "</script>"
+        if route == "" else ""
+    )
+    metadata = (
+        f'<link rel="canonical" href="{canonical}">' if indexed
+        else '<meta name="robots" content="noindex">'
+    )
+    current = route if active is None else active
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0a11">
+  <title>{title}</title>
+  <meta name="description" content="{description}">
+  {metadata}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{brand}">
+  <meta property="og:title" content="{title}">
+  <meta property="og:description" content="{description}">
+  <meta property="og:url" content="{canonical}">
+  <meta property="og:image" content="{logo}">
+  <meta property="og:image:alt" content="Omnivareth mark">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{title}">
+  <meta name="twitter:description" content="{description}">
+  <meta name="twitter:image" content="{logo}">
+  <meta name="twitter:image:alt" content="Omnivareth mark">
+  <link rel="icon" type="image/png" sizes="32x32" href="{path("assets/favicon.png")}">
+  <link rel="apple-touch-icon" href="{path("assets/icon.png")}">
+  <link rel="stylesheet" href="{path("assets/site.css")}">
+  {structured}
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="{path()}"><img src="{path("assets/favicon.png")}" width="30" height="30" alt="">Omnivareth</a>
+      <nav aria-label="Main navigation">{navigation(current)}</nav>
+    </div>
+  </header>
+  <main id="content" tabindex="-1" class="shell">
+    {content}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <div><a class="footer-name" href="{path()}">{brand}</a><p>{escape(site["principle"])}</p></div>
+      <div class="footer-links">
+        <a href="{escape(site['repository'])}">Website source</a>
+        <a href="{path("contact/")}">Contact</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
+"""
+    target = PUBLISH / route / "index.html" if not route.endswith(".html") else PUBLISH / route
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text("\n".join(line.rstrip() for line in html.split("\n")), encoding="utf-8")
+    if indexed:
+        pages.append(base + route)
+
+
+def project_list(items):
+    rows = []
+    for project in items:
+        slug = project["slug"]
+        rows.append(f"""<li>
+      <a class="project-row" href="{path("technology/" + slug + "/")}">
+        <span class="project-heading">
+          <span class="project-name">{escape(project['name'])}</span>
+          <span class="project-field">{escape(project['field'])}</span>
+        </span>
+        <span class="project-summary">{escape(project['summary'])}</span>
+        <span class="project-status">{escape(project['status'])}<span class="row-arrow" aria-hidden="true">↗</span></span>
+      </a>
+    </li>""")
+    return '<ul class="portfolio">' + "\n".join(rows) + "</ul>"
+
+
+copytree(ROOT / "static", PUBLISH, dirs_exist_ok=True)
+(PUBLISH / ".nojekyll").touch()
+render("", "Omnivareth | Engineering beyond limitations", site["description"], f"""
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <p class="eyebrow">Independent technology · Omnivareth</p>
+      <h1 id="hero-title">Engineering beyond<br class="hero-break"> <span>limitations.</span></h1>
+      <p class="lede">We build independent software and research autonomous intelligence. Our work spans operating systems, web software, compatibility and games.</p>
+      <div class="actions">
+        {button("Explore technology", prefix + "technology/", "button primary")}
+        {button("Research directions", prefix + "research/")}
+      </div>
+    </div>
+    <figure class="hero-art">
+      <img src="{path("assets/omnivareth-logo.webp")}" width="640" height="640" fetchpriority="high" alt="Omnivareth logo, a gold star inside a violet and blue orbital mark">
+    </figure>
+  </section>
+  <section class="home-technology" aria-labelledby="technology-title">
+    <div class="section-head">
+      <div><p class="eyebrow">Technology</p><h2 id="technology-title">What we’re building.</h2></div>
+      <a class="text-link" href="{path("technology/")}">View all projects <span aria-hidden="true">↗</span></a>
+    </div>
+    {project_list(projects[:3])}
+  </section>
+  <section class="home-collaboration" aria-labelledby="collaboration-title">
+    <div><p class="eyebrow">Collaboration</p><h2 id="collaboration-title">{escape(site['principle'])}</h2></div>
+    <div><p>We look for work both teams can use, from reproducible defect reports to compatibility testing and engineering improvements.</p>
+    <a class="text-link" href="{path("collaboration/")}">Work with Omnivareth <span aria-hidden="true">↗</span></a></div>
+  </section>
+""")
+
+render("technology/", "Technology | Omnivareth", "Explore Omnivareth’s software projects, from autonomous intelligence and operating systems to browsers, compatibility and games.", f"""
+  {masthead("Portfolio", "Technology", "Seven projects explore different parts of the software stack. Each entry identifies what you can access today.")}
+  {project_list(projects)}
+""")
+
+for project in projects:
+    name = project["name"]
+    actions = []
+    if source := project.get("source"):
+        actions.append(button(f"{name} source", source))
+    if release := project.get("release"):
+        actions.append(button(f"{name} release", release, "button primary"))
+    links = '<div class="actions">' + "".join(actions) + "</div>" if actions else ""
+    render("technology/" + project["slug"] + "/", f"{name} | Omnivareth Technology",
+           project["summary"] + " An Omnivareth project.", f"""
+  <a class="back-link" href="{path("technology/")}"><span aria-hidden="true">←</span> All technology projects</a>
+  {masthead(project["field"], name, project["summary"])}
+  <section class="prose">
+    <h2>Development status</h2>
+    <p class="status-label">{escape(project["status"])}</p>
+    <p>{escape(project["detail"])}</p>
+    {links}
+  </section>
+""", active="technology/")
+
+render("research/", "Research | Omnivareth", "Research directions at Omnivareth include autonomous development, knowledge architectures, distributed intelligence and technological independence.", f"""
+  {masthead("Research", "Research directions", "We investigate how independent software systems can retain knowledge, coordinate work and produce engineering results people can verify.")}
+  <div class="essays">
+    <section><h2>Autonomous development</h2><p>Explore how systems can turn requirements into software changes and verify their results. We study the points where human judgment and review matter most.</p></section>
+    <section><h2>Reusable knowledge architectures</h2><p>Investigate how to preserve engineering decisions, evidence and constraints in forms that can inform future work.</p></section>
+    <section><h2>Distributed intelligence</h2><p>Study how specialized systems can divide work, share relevant context and reconcile results across boundaries.</p></section>
+    <section><h2>Technological independence</h2><p>Investigate which dependencies constrain control over a software stack and how portable components, documented formats and reproducible builds can increase that control.</p></section>
+  </div>
+""")
+
+entries = []
+for update in sorted(updates, key=lambda item: item["date"], reverse=True):
+    published = date.fromisoformat(update["date"])
+    display_date = f"{published.day} {published.strftime('%B %Y')}"
+    entries.append(f"""<article class="update">
+      <time datetime="{published.isoformat()}">{display_date}</time>
+      <div><h2>{escape(update['title'])}</h2><p>{escape(update['body'])}</p></div>
+    </article>""")
+render("development/", "Development | Omnivareth", "Public engineering updates and milestones from Omnivareth.", f"""
+  {masthead("Engineering updates", "Development", "Public milestones, project releases and changes that collaborators can follow.")}
+  <div class="updates">{''.join(entries)}</div>
+""")
+
+render("collaboration/", "Collaboration | Omnivareth", "Collaborate with Omnivareth on compatibility testing, reproducible defect reports, software engineering and technical improvements.", f"""
+  {masthead("Collaboration", "Independence without isolation.", "We welcome focused technical collaborations where both teams can learn from or use the result.")}
+  <div class="essays">
+    <section><h2>Compatibility testing</h2><p>Test a build against agreed platforms and workflows. Share the conditions, observed behavior and results so both teams can act on them.</p></section>
+    <section><h2>Reproducible defect reports</h2><p>Describe the smallest reproduction we can find, including versions, inputs and steps. Add relevant diagnostics when they help explain the failure.</p></section>
+    <section><h2>Software engineering</h2><p>Contribute focused fixes, tests and technical improvements through a review process that works for both teams.</p></section>
+    <section><h2>Project First Contact</h2><p>First Contact is Omnivareth’s outreach initiative for exploring technical collaboration.</p><a class="text-link" href="{path("contact/")}">Contact Omnivareth <span aria-hidden="true">↗</span></a></section>
+  </div>
+""")
+
+render("about/", "About Omnivareth | Axl Frezen, Founder & CEO", site["description"], f"""
+  {masthead("Organization", "About Omnivareth", site["description"])}
+  <div class="essays">
+    <section id="founder"><h2>Axl Frezen</h2><p class="status-label">Founder &amp; CEO</p><p>Axl Frezen founded Omnivareth to explore what independent engineering can make possible across software, operating systems and intelligence.</p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></section>
+    <section><h2>{escape(site['tagline'])}</h2><p>Our long-term ambition is to build technology we can understand, maintain and adapt, from individual applications to the systems they depend on.</p></section>
+    <section><h2>{escape(site['principle'])}</h2><p>We pursue control over our own engineering decisions while sharing findings and collaborating where the work benefits both sides.</p></section>
+  </div>
+""")
+
+render("contact/", "Contact | Omnivareth", "Contact Omnivareth at Omnivareth@protonmail.com for technical collaboration and public project inquiries.", f"""
+  {masthead("Contact", "Get in touch", "Contact Omnivareth about technical collaboration, public projects or reproducible engineering findings.")}
+  <div class="contact-list">
+    <section><h2>Business email</h2><a class="contact-address" href="mailto:{email}">{email}</a></section>
+    <section><h2>GitHub</h2><a class="text-link" href="{escape(site['github'])}">Founder’s public profile <span aria-hidden="true">↗</span></a><a class="text-link" href="{escape(site['repository'])}">Project Beacon repository <span aria-hidden="true">↗</span></a></section>
+  </div>
+""")
+
+render("404.html", "Page not found | Omnivareth", "Find your way back to Omnivareth’s public site.",
+       masthead("Page not found", "That address has no page.", "Return to the Omnivareth homepage or browse the technology portfolio.") +
+       '<div class="actions">' + button("Omnivareth home", prefix, "button primary") +
+       button("Explore technology", prefix + "technology/") + "</div>",
+       active=None, indexed=False)
+
+sitemap = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+for url in pages:
+    ET.SubElement(ET.SubElement(sitemap, "url"), "loc").text = url
+ET.indent(sitemap)
+ET.ElementTree(sitemap).write(PUBLISH / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+(PUBLISH / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
+print(f"Rendered {len(pages)} indexable pages for {base}")

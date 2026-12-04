@@ -1,0 +1,45 @@
+[
+  {
+    "slug": "naroth", "name": "Naroth", "field": "Autonomous intelligence", "status": "Research initiative",
+    "summary": "Independent intelligence and autonomous software development.",
+    "detail": "Naroth investigates how an intelligence system can plan, implement and verify software changes with human oversight. The research focuses on carrying forward useful engineering context, checking results against explicit requirements and making work reviewable."
+  },
+  {
+    "slug": "voramnia", "name": "Voramnia", "field": "Operating systems", "status": "Public source",
+    "summary": "An independently engineered operating system.",
+    "detail": "Voramnia explores operating system design with independent control over the software stack as a long-term goal. The public repository is the place to follow its current development and review available project material.",
+    "source": "https://github.com/Reblebro/Voramnia"
+  },
+  {
+    "slug": "aether", "name": "Aether", "field": "Web software", "status": "Public preview",
+    "summary": "Web browser development.",
+    "detail": "Aether is Omnivareth’s browser development project. Its public preview provides a release for hands-on evaluation alongside the source repository. The release notes describe the current build and platform downloads.",
+    "source": "https://github.com/Reblebro/Aether",
+    "release": "https://github.com/Reblebro/Aether/releases/tag/v0.3.14-preview.1"
+  },
+  {
+    "slug": "nexio", "name": "Nexio", "field": "Compatibility and emulation", "status": "Public source",
+    "summary": "Application compatibility and emulation technology.",
+    "detail": "Nexio explores ways to run applications across different software environments. Compatibility work starts with identifying where applications fail, reproducing those failures and testing changes against concrete cases.",
+    "source": "https://github.com/Reblebro/Nexio"
+  },
+  {
+    "slug": "parallax", "name": "Parallax", "field": "Mobile intelligence", "status": "Public source",
+    "summary": "Mobile intelligence integration.",
+    "detail": "Parallax is an exploration of how intelligence can fit into mobile software and workflows. The public repository provides a view of the development work.",
+    "source": "https://github.com/Reblebro/Parallax"
+  },
+  {
+    "slug": "moros", "name": "Moros", "field": "Software access", "status": "Public source",
+    "summary": "An application launcher and unified software access.",
+    "detail": "Moros explores how a single launcher can make software easier to find and open. The project focuses on reducing friction between choosing an application and using it.",
+    "source": "https://github.com/Reblebro/Moros"
+  },
+  {
+    "slug": "scale", "name": "!Scale", "field": "Game development", "status": "Public builds",
+    "summary": "An original game development project.",
+    "detail": "!Scale is Omnivareth’s game development project. The public repository and release page provide source and playable builds for Windows and Linux.",
+    "source": "https://github.com/Reblebro/-Scale",
+    "release": "https://github.com/Reblebro/-Scale/releases/tag/v0.8.25"
+  }
+]
