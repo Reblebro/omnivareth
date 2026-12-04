@@ -60,7 +60,7 @@ def render(route, title, description, content, *, active=None, indexed=True):
     title = escape(title)
     description = escape(description)
     canonical = escape(base + route)
-    logo = escape(base + "assets/omnivareth-logo.webp")
+    social_image = escape(base + "assets/share.png")
     schema = {
         "@context": "https://schema.org",
         "@type": "Organization",
@@ -100,12 +100,15 @@ def render(route, title, description, content, *, active=None, indexed=True):
   <meta property="og:title" content="{title}">
   <meta property="og:description" content="{description}">
   <meta property="og:url" content="{canonical}">
-  <meta property="og:image" content="{logo}">
+  <meta property="og:image" content="{social_image}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
   <meta property="og:image:alt" content="Omnivareth mark">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="{title}">
   <meta name="twitter:description" content="{description}">
-  <meta name="twitter:image" content="{logo}">
+  <meta name="twitter:image" content="{social_image}">
   <meta name="twitter:image:alt" content="Omnivareth mark">
   <link rel="icon" type="image/png" sizes="32x32" href="{path("assets/favicon.png")}">
   <link rel="apple-touch-icon" href="{path("assets/icon.png")}">
@@ -166,7 +169,7 @@ render("", "Omnivareth | Engineering beyond limitations", site["description"], f
     <div class="hero-copy">
       <p class="eyebrow">Independent technology · Omnivareth</p>
       <h1 id="hero-title">Engineering beyond<br class="hero-break"> <span>limitations.</span></h1>
-      <p class="lede">We build independent software and research autonomous intelligence. Our work spans operating systems, web software, compatibility and games.</p>
+      <p class="lede">Founded by Axl Frezen, Omnivareth develops independent software and researches autonomous intelligence.</p>
       <div class="actions">
         {button("Explore technology", prefix + "technology/", "button primary")}
         {button("Research directions", prefix + "research/")}

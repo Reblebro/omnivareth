@@ -23,7 +23,7 @@ At the initial check, GitHub’s public user and organization endpoints both ret
 
 1. Sign in as the account that should own Omnivareth. Open [GitHub’s organization plan selection](https://github.com/organizations/plan), select **Free**, and complete the organization signup with the name **Omnivareth**. The same form is available through your GitHub profile picture → Settings → Organizations → New organization.
 2. Under the new organization, create an empty **public** repository named exactly `omnivareth.github.io`. Keep it dedicated to the website.
-3. From a clone of the website repository, create a local branch for the migration. In `content/site.json`, set the canonical base to `https://omnivareth.github.io/`. Verify any public organization links and update them as appropriate. Run `python3 scripts/build.py` and verify the regenerated `docs/` pages, sitemap, robots guidance, and social URLs. Commit the change.
+3. From a clone of the website repository, create a local branch for the migration. In `content/site.json`, set `base_url` to `https://omnivareth.github.io/` and `repository` to `https://github.com/Omnivareth/omnivareth.github.io`. Update the live site URL in `README.md`. Run `python3 scripts/build.py` and verify the regenerated `docs/` pages, sitemap, robots guidance, and social URLs. Commit the change.
 4. Push the migration commit to `main` of the new repository. For example, after committing on the migration branch, run these commands once, with GitHub authentication for the new organization.
 
    ```sh

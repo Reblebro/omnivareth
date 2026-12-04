@@ -8,9 +8,9 @@ From the repository root, build a local copy and serve it over loopback.
 
 ```sh
 python3 scripts/build.py
-python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+python3 scripts/preview.py
 ```
 
-Open the local website at [127.0.0.1:8000](http://127.0.0.1:8000/). Use Control+C to stop the preview server.
+Open the local address printed by the preview server. Use Control+C to stop it.
 
 After GitHub Pages is enabled for the publishing branch and folder, GitHub serves the committed output and records deployments. The local preview is useful for checking work before a push. The hosted website depends on GitHub Pages for availability.

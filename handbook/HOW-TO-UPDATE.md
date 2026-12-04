@@ -16,7 +16,7 @@ Build and preview from the repository root.
 
 ```sh
 python3 scripts/build.py
-python3 -m http.server 8000 --bind 127.0.0.1 --directory docs
+python3 scripts/preview.py
 ```
 
 Review the source and generated output, especially new links, headings and mobile layout. Stage the edited source and the regenerated files together. Use a pull request or a reviewed commit on `main`. Each update to `main` triggers publishing after Pages is enabled for `main` and `/docs`. Check the deployment result in the repository Actions tab and open the affected pages on the HTTPS site.
