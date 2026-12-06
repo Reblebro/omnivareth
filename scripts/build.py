@@ -340,6 +340,7 @@ ET.ElementTree(sitemap).write(PUBLISH / "sitemap.xml", encoding="utf-8", xml_dec
 # Generate a deterministic RSS feed from the same reviewed public journal.
 feed_lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
+    '<?xml-stylesheet type="text/css" href="assets/feed.css"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     '  <channel>',
     '    <title>Omnivareth development updates</title>',
