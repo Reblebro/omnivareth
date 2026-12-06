@@ -215,6 +215,16 @@ def audit(live=False, *, external=False):
         hostname = Page(contents)
         require(status == 200 and final == home_url and not blocks_indexing(robots_header), "Hostname homepage unavailable")
         require(hostname.canonicals == [home_url] and base in {urljoin(home_url, href) for href in hostname.links}, "Hostname homepage canonical or company link missing")
+    update_page = pages[urljoin(base, "development/")]
+    updates = load_json("updates.json")
+    update_ids = [item["id"] for item in updates]
+    require(len(set(update_ids)) == len(update_ids), "Duplicate development update IDs")
+    require(all(re.fullmatch(r"[a-z0-9-]+", identifier) for identifier in update_ids), "Invalid development update ID")
+    require(set(update_ids) <= update_page.ids, "Development update anchors missing")
+    for item in updates:
+        require(item["title"] in update_page.main_text and item["body"] in update_page.main_text, "Missing development update content")
+        if source := item.get("source"):
+            require(urlsplit(source).scheme == "https" and source in update_page.links, "Missing HTTPS engineering evidence")
     directory = pages[urljoin(base, "sitemap/")]
     directory_targets = {urljoin(base + "sitemap/", href) for href in directory.links}
     require(expected_urls - {urljoin(base, "sitemap/")} <= directory_targets, "Website directory omits an indexable page")
