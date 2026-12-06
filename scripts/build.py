@@ -243,9 +243,12 @@ entries = []
 for update in sorted(updates, key=lambda item: item["date"], reverse=True):
     published = date.fromisoformat(update["date"])
     display_date = f"{published.day} {published.strftime('%B %Y')}"
-    entries.append(f"""<article class="update">
+    evidence = ""
+    if source := update.get("source"):
+        evidence = f'<p><a class="text-link" href="{escape(source)}">Engineering evidence <span aria-hidden="true">↗</span></a></p>'
+    entries.append(f"""<article class="update" id="{escape(update['id'])}">
       <time datetime="{published.isoformat()}">{display_date}</time>
-      <div><h2>{escape(update['title'])}</h2><p>{escape(update['body'])}</p></div>
+      <div><h2>{escape(update['title'])}</h2><p>{escape(update['body'])}</p>{evidence}</div>
     </article>""")
 render("development/", "Development | Omnivareth", "Public engineering updates and milestones from Omnivareth.", f"""
   {masthead("Engineering updates", "Development", "Public milestones, project releases and changes that collaborators can follow.")}
