@@ -2,6 +2,7 @@
 """Render the public Omnivareth site using only the Python standard library."""
 from datetime import date
 from html import escape
+from itertools import groupby
 from pathlib import Path
 from shutil import copytree
 from urllib.parse import urlsplit
@@ -241,16 +242,24 @@ render("research/", "Research | Omnivareth", "Research directions at Omnivareth 
 """)
 
 entries = []
-for update in sorted(updates, key=lambda item: item["date"], reverse=True):
-    published = date.fromisoformat(update["date"])
+ordered_updates = sorted(updates, key=lambda item: item["date"], reverse=True)
+for day, group in groupby(ordered_updates, key=lambda item: item["date"]):
+    published = date.fromisoformat(day)
     display_date = f"{published.day} {published.strftime('%B %Y')}"
-    evidence = ""
-    if source := update.get("source"):
-        evidence = f'<p><a class="text-link" href="{escape(source)}">Engineering evidence <span aria-hidden="true">↗</span></a></p>'
-    entries.append(f"""<article class="update" id="{escape(update['id'])}">
-      <time datetime="{published.isoformat()}">{display_date}</time>
-      <div><h2>{escape(update['title'])}</h2><p>{escape(update['body'])}</p>{evidence}</div>
-    </article>""")
+    daily_entries = []
+    for update in group:
+        identifier = escape(update["id"])
+        evidence = ""
+        if source := update.get("source"):
+            evidence = f'<p><a class="text-link" href="{escape(source)}">Engineering evidence <span aria-hidden="true">↗</span></a></p>'
+        daily_entries.append(f"""<article class="daily-entry" id="{identifier}">
+          <h3>{escape(update['title'])}</h3><p>{escape(update['body'])}</p>{evidence}
+          <p><a class="text-link permalink" href="#{identifier}" aria-label="Permalink to {escape(update['title'])}">Permalink</a></p>
+        </article>""")
+    entries.append(f"""<section class="update daily-log" id="day-{day}" data-log-date="{day}" aria-labelledby="date-{day}">
+      <h2 id="date-{day}"><time datetime="{day}">{display_date}</time></h2>
+      <div class="daily-entries">{''.join(daily_entries)}</div>
+    </section>""")
 render("development/", "Development | Omnivareth", "Public engineering updates and milestones from Omnivareth.", f"""
   {masthead("Engineering updates", "Development", "Public milestones, project releases and changes that collaborators can follow.")}
   <p><a class="text-link" href="{path("feed.xml")}">Subscribe via RSS <span aria-hidden="true">↗</span></a> · Follow development updates in your preferred feed reader.</p>
