@@ -102,6 +102,8 @@ def audit(live=False, *, external=False):
     site = load_json("site.json")
     projects = load_json("projects.json")
     base = site["base_url"].rstrip("/") + "/"
+    home_url = site["home_url"]
+    require(urlsplit(home_url).scheme == "https" and urlsplit(home_url).netloc == urlsplit(base).netloc and urlsplit(home_url).path == "/", "Invalid hostname homepage")
     require(urlsplit(base).scheme == "https", "Canonical site base must use HTTPS")
     source = "live HTTPS" if live else "generated docs"
     verification = site["google_verification"]
@@ -185,7 +187,7 @@ def audit(live=False, *, external=False):
     home_schema, = pages[base].schemas
     founder = home_schema.get("founder", {})
     require(home_schema.get("@type") == "Organization" and home_schema.get("name") == site["name"]
-            and home_schema.get("url") == base and home_schema.get("email") == site["email"], "Organization schema mismatch")
+            and home_schema.get("url") == home_url and home_schema.get("email") == site["email"], "Organization schema mismatch")
     require(founder.get("@type") == "Person" and founder.get("name") == site["founder"]
             and founder.get("alternateName") == site["founder_alias"] and site["github"] in founder.get("sameAs", []), "Founder schema mismatch")
     about_schema, = pages[urljoin(base, "about/")].schemas
@@ -206,6 +208,13 @@ def audit(live=False, *, external=False):
             date_value = datetime.fromisoformat(info["date"])
             require(f"{date_value.day} {date_value.strftime('%B %Y')}" in text, f"Missing release date for {route}")
 
+    require(home_url in pages[base].links and "mailto:" + site["email"] in pages[base].links, "Company page must link to homepage and contact")
+    require(all(home_url in page.links for page in pages.values()), "Missing hostname homepage navigation")
+    if live:
+        status, final, robots_header, contents = fetch(home_url)
+        hostname = Page(contents)
+        require(status == 200 and final == home_url and not blocks_indexing(robots_header), "Hostname homepage unavailable")
+        require(hostname.canonicals == [home_url] and base in {urljoin(home_url, href) for href in hostname.links}, "Hostname homepage canonical or company link missing")
     directory = pages[urljoin(base, "sitemap/")]
     directory_targets = {urljoin(base + "sitemap/", href) for href in directory.links}
     require(expected_urls - {urljoin(base, "sitemap/")} <= directory_targets, "Website directory omits an indexable page")
@@ -226,6 +235,10 @@ def audit(live=False, *, external=False):
                 external_links.add(target)
                 continue
             destination = parts._replace(fragment="", query="").geturl()
+            if destination == home_url:
+                require(not parts.fragment, f"Unexpected homepage fragment: {target}")
+                local_link_count += 1
+                continue
             require(destination in pages, f"Broken internal link from {url} to {target}")
             require(not parts.fragment or unquote(parts.fragment) in pages[destination].ids, f"Broken fragment from {url} to {target}")
             local_link_count += 1

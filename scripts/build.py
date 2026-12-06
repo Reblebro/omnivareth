@@ -23,6 +23,7 @@ projects = read_data("projects")
 updates = read_data("updates")
 base = site["base_url"].rstrip("/") + "/"
 prefix = urlsplit(base).path
+home_url = site["home_url"]
 email = escape(site["email"])
 founder_intro = f"Founded by {site['founder']}, Omnivareth develops independent software and researches autonomous intelligence."
 development_notice = (
@@ -30,9 +31,9 @@ development_notice = (
     'Our software is in very early development. Some features may be incomplete or may behave unexpectedly.</p>'
 )
 nav_pages = [
-    ("", "Home"), ("technology/", "Technology"), ("research/", "Research"),
+    ("/", "Home"), ("technology/", "Technology"), ("research/", "Research"),
     ("development/", "Development"), ("collaboration/", "Collaboration"),
-    ("about/", "About"), ("contact/", "Contact"),
+    ("", "About & contact"),
 ]
 pages = []
 founder_schema = {
@@ -44,7 +45,7 @@ founder_schema = {
 }
 organization_schema = {
     "@type": "Organization", "@id": base + "#organization",
-    "name": site["name"], "url": base,
+    "name": site["name"], "url": home_url,
     "description": founder_intro, "email": site["email"],
     "logo": base + "assets/icon.png",
     "slogan": site["tagline"], "founder": founder_schema,
@@ -52,7 +53,7 @@ organization_schema = {
 
 
 def path(route=""):
-    return escape(prefix + route, quote=True)
+    return escape(home_url if route == "/" else prefix + route, quote=True)
 
 
 def button(label, href, cls="button"):
@@ -63,7 +64,7 @@ def navigation(active):
     links = []
     for route, label in nav_pages:
         current = ' aria-current="page"' if route == active else ""
-        links.append(f'<a href="{path(route)}"{current}>{label}</a>')
+        links.append(f'<a href="{path(route)}"{current}>{escape(label)}</a>')
     return "\n".join(links)
 
 
@@ -123,7 +124,7 @@ def render(route, title, description, content, *, active=None, indexed=True, sch
   <a class="skip" href="#content">Skip to content</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="wordmark" href="{path()}"><img src="{path("assets/favicon.png")}" width="30" height="30" alt="">Omnivareth</a>
+      <a class="wordmark" href="{path("/")}"><img src="{path("assets/favicon.png")}" width="30" height="30" alt="">Omnivareth</a>
       <nav aria-label="Main navigation">{navigation(current)}</nav>
     </div>
   </header>
@@ -132,7 +133,7 @@ def render(route, title, description, content, *, active=None, indexed=True, sch
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <div><a class="footer-name" href="{path()}">{brand}</a><p>{escape(site["principle"])}</p></div>
+      <div><a class="footer-name" href="{path("/")}">{brand}</a><p>{escape(site["principle"])}</p></div>
       <div class="footer-links">
         <a href="{escape(site['repository'])}">Website source</a>
         <a href="{path("contact/")}">Contact</a>
@@ -168,34 +169,15 @@ def project_list(items):
 
 copytree(ROOT / "static", PUBLISH, dirs_exist_ok=True)
 (PUBLISH / ".nojekyll").touch()
-render("", "Omnivareth | Independent Software & AI Research", founder_intro, f"""
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow">Independent technology · Omnivareth</p>
-      <h1 id="hero-title">Engineering beyond<br class="hero-break"> <span>limitations.</span></h1>
-      <p class="lede">{escape(founder_intro)}</p>
-      {development_notice}
-      <div class="actions">
-        {button("Explore technology", prefix + "technology/", "button primary")}
-        {button("Research directions", prefix + "research/")}
-      </div>
-    </div>
-    <figure class="hero-art">
-      <img src="{path("assets/omnivareth-logo.webp")}" width="640" height="640" fetchpriority="high" alt="Omnivareth logo, a gold star inside a violet and blue orbital mark">
-    </figure>
-  </section>
-  <section class="home-technology" aria-labelledby="technology-title">
-    <div class="section-head">
-      <div><p class="eyebrow">Technology</p><h2 id="technology-title">What we’re building.</h2></div>
-      <a class="text-link" href="{path("technology/")}">View all projects <span aria-hidden="true">↗</span></a>
-    </div>
-    {project_list(projects[:3])}
-  </section>
-  <section class="home-collaboration" aria-labelledby="collaboration-title">
-    <div><p class="eyebrow">Collaboration</p><h2 id="collaboration-title">{escape(site['principle'])}</h2></div>
-    <div><p>We look for work both teams can use, from reproducible defect reports to compatibility testing and engineering improvements.</p>
-    <a class="text-link" href="{path("collaboration/")}">Work with Omnivareth <span aria-hidden="true">↗</span></a></div>
-  </section>
+render("", "About & Contact | Omnivareth", "Meet Omnivareth, its founder Richard LaVelle, and our approach to independent engineering. Contact us about software, research and collaboration.", f"""
+  {masthead("Organization", "About Omnivareth", site["description"])}
+  <div class="essays">
+    <section><h2>Our purpose</h2><p>{escape(founder_intro)} Our long-term ambition is to build technology we can understand, maintain and adapt.</p><a class="text-link" href="{path("technology/")}">Explore our technology <span aria-hidden="true">↗</span></a></section>
+    <section><h2>{escape(site["founder"])}</h2><p class="status-label">Founder &amp; CEO</p><p>{escape(site["founder"])} uses the online alias {escape(site["founder_alias"])}. Learn more about the organization and its engineering direction.</p><a class="text-link" href="{path("about/")}">Founder and company <span aria-hidden="true">↗</span></a></section>
+    <section><h2>Get in touch</h2><p>Contact us about technical collaboration, public projects or reproducible engineering findings.</p><p><a class="contact-address" href="mailto:{email}">{email}</a></p><a class="text-link" href="{path("contact/")}">More contact information <span aria-hidden="true">↗</span></a></section>
+    <section><h2>{escape(site["principle"])}</h2><p>We welcome focused collaboration and share findings where the work benefits both sides.</p><a class="text-link" href="{path("collaboration/")}">Collaborate with Omnivareth <span aria-hidden="true">↗</span></a></section>
+  </div>
+  <div class="actions">{button("Return to homepage", home_url, "button primary")}</div>
 """, schema=organization_schema)
 
 render("technology/", "Software & Technology Projects | Omnivareth", "Explore Aether Browser, Naroth AI research, Voramnia OS, Nexio Android emulation, Parallax, Moros and !Scale, an exploration and building game.", f"""
@@ -308,14 +290,14 @@ def directory_list(items):
 render("sitemap/", "Website Directory | Omnivareth", "Browse every public Omnivareth page, including the technology portfolio, seven software projects, research, engineering updates and collaboration information.", f"""
   {masthead("Site map", "Website directory", "Explore Omnivareth’s public pages and find the technology, research and collaboration information you need.")}
   <div class="essays">
-    <section><h2>Explore Omnivareth</h2>{directory_list(nav_pages)}</section>
+    <section><h2>Explore Omnivareth</h2>{directory_list(nav_pages + [("about/", "Founder and company"), ("contact/", "Contact details")])}</section>
     <section><h2>Technology projects</h2>{directory_list([("technology/" + p["slug"] + "/", p["name"] + " — " + p.get("search_title", p["field"])) for p in projects])}</section>
   </div>
 """)
 
 render("404.html", "Page not found | Omnivareth", "Find your way back to Omnivareth’s public site.",
        masthead("Page not found", "That address has no page.", "Return to the Omnivareth homepage or browse the technology portfolio.") +
-       '<div class="actions">' + button("Omnivareth home", prefix, "button primary") +
+       '<div class="actions">' + button("Omnivareth home", home_url, "button primary") +
        button("Explore technology", prefix + "technology/") + "</div>",
        active=None, indexed=False)
 
