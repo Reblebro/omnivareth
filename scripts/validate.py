@@ -152,7 +152,7 @@ def audit(live=False, *, external=False):
     sitemap = ElementTree.fromstring(site_resource(sitemap_url))
     require(sitemap.tag == SITEMAP_NS + "urlset", "Invalid sitemap XML namespace or root")
     urls = [node.text for node in sitemap.findall(SITEMAP_NS + "url/" + SITEMAP_NS + "loc")]
-    expected_routes = ["", "technology/", "research/", "development/", "collaboration/", "about/", "contact/", "sitemap/"]
+    expected_routes = ["", "technology/", "research/", "development/", "collaboration/", "about/", "contact/", "subscribe/", "sitemap/"]
     project_routes = {f"technology/{project['slug']}/": project for project in projects}
     expected_urls = {urljoin(base, route) for route in [*expected_routes, *project_routes]}
     require(len(urls) == len(expected_urls) and set(urls) == expected_urls, "Sitemap has missing, duplicate or unexpected routes")
@@ -253,7 +253,13 @@ def audit(live=False, *, external=False):
     feed_url = urljoin(base, "feed.xml")
     journal_url = urljoin(base, "development/")
     require([urljoin(journal_url, link) for link in update_page.feeds] == [feed_url], "RSS autodiscovery missing")
-    require(feed_url in {urljoin(journal_url, link) for link in update_page.links}, "RSS subscription link missing")
+    subscription_url = urljoin(base, "subscribe/")
+    subscription = pages[subscription_url]
+    require(subscription_url in {urljoin(journal_url, link) for link in update_page.links}, "RSS subscription page link missing")
+    require(feed_url not in {urljoin(journal_url, link) for link in update_page.links}, "Journal links visitors directly to raw RSS")
+    require([urljoin(subscription_url, link) for link in subscription.feeds] == [feed_url], "Subscription RSS autodiscovery missing")
+    require({feed_url, journal_url} <= {urljoin(subscription_url, link) for link in subscription.links}, "Subscription page navigation missing")
+    require(feed_url in subscription.main_text, "RSS address must be visible for copying")
     feed = ElementTree.fromstring(site_resource(feed_url))
     require(feed.tag == "rss" and feed.get("version") == "2.0", "Invalid RSS root")
     channel = feed.find("channel")
@@ -279,7 +285,7 @@ def audit(live=False, *, external=False):
     require({"general", "business", "support", "testing", "security", "media", "bug-reports", "official-presence"} <= contact_page.ids, "Legacy contact anchors missing")
     require("For suspected security vulnerabilities, contact us privately by email rather than posting a public issue. Never include passwords, tokens or personal data." in contact_page.main_text, "Private security reporting guidance missing")
     require({project["source"] + "/issues" for project in projects if project.get("source")} <= set(contact_page.links), "Missing project issue tracker")
-    require(all(urljoin(base, route) in {urljoin(base + "contact/", link) for link in contact_page.links} for route in ("development/", "feed.xml")), "Missing public communications links")
+    require(all(urljoin(base, route) in {urljoin(base + "contact/", link) for link in contact_page.links} for route in ("development/", "subscribe/")), "Missing public communications links")
 
     internal_assets = set()
     external_links = set()
