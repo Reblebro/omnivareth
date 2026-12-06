@@ -1,0 +1,24 @@
+name: Validate public website
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - dan/beacon-search-discovery
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Rebuild and validate all public pages
+        run: |
+          python3 --version
+          python3 scripts/build.py
+          python3 scripts/validate.py
+      - name: Check committed output matches generator
+        run: |
+          git diff --exit-code -- docs
+          test -z "$(git ls-files --others --exclude-standard docs)"

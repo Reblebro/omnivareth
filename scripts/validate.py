@@ -130,7 +130,7 @@ def audit(live=False, *, external=False):
     sitemap = ElementTree.fromstring(site_resource(sitemap_url))
     require(sitemap.tag == SITEMAP_NS + "urlset", "Invalid sitemap XML namespace or root")
     urls = [node.text for node in sitemap.findall(SITEMAP_NS + "url/" + SITEMAP_NS + "loc")]
-    expected_routes = ["", "technology/", "research/", "development/", "collaboration/", "about/", "contact/"]
+    expected_routes = ["", "technology/", "research/", "development/", "collaboration/", "about/", "contact/", "sitemap/"]
     project_routes = {f"technology/{project['slug']}/": project for project in projects}
     expected_urls = {urljoin(base, route) for route in [*expected_routes, *project_routes]}
     require(len(urls) == len(expected_urls) and set(urls) == expected_urls, "Sitemap has missing, duplicate or unexpected routes")
@@ -196,6 +196,11 @@ def audit(live=False, *, external=False):
             require(app.get("@type") == "SoftwareApplication" and app.get("name") == project["name"]
                     and app.get("url") == urljoin(base, route) and app.get("operatingSystem") == software["platforms"]
                     and app.get("softwareVersion") == software["version"], f"Software schema mismatch for {route}")
+
+    directory = pages[urljoin(base, "sitemap/")]
+    directory_targets = {urljoin(base + "sitemap/", href) for href in directory.links}
+    require(expected_urls - {urljoin(base, "sitemap/")} <= directory_targets, "Website directory omits an indexable page")
+    require(urljoin(base, "sitemap/") in {urljoin(base + "technology/", href) for href in pages[urljoin(base, "technology/")].links}, "Website directory is not linked from Technology")
 
     internal_assets = set()
     external_links = set()

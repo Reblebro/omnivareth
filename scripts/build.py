@@ -168,7 +168,7 @@ def project_list(items):
 
 copytree(ROOT / "static", PUBLISH, dirs_exist_ok=True)
 (PUBLISH / ".nojekyll").touch()
-render("", "Omnivareth | Engineering beyond limitations", founder_intro, f"""
+render("", "Omnivareth | Independent Software & AI Research", founder_intro, f"""
   <section class="hero" aria-labelledby="hero-title">
     <div class="hero-copy">
       <p class="eyebrow">Independent technology · Omnivareth</p>
@@ -198,10 +198,11 @@ render("", "Omnivareth | Engineering beyond limitations", founder_intro, f"""
   </section>
 """, schema=organization_schema)
 
-render("technology/", "Technology | Omnivareth", "Explore Omnivareth’s software projects, from autonomous intelligence and operating systems to browsers, compatibility and games.", f"""
+render("technology/", "Software & Technology Projects | Omnivareth", "Explore Aether Browser, Naroth AI research, Voramnia OS, Nexio Android emulation, Parallax, Moros and !Scale, an exploration and building game.", f"""
   {masthead("Portfolio", "Technology", "Seven projects explore different parts of the software stack. Each entry identifies what you can access today.")}
   {development_notice}
   {project_list(projects)}
+  <p><a class="text-link" href="{path("sitemap/")}">Browse the complete website directory <span aria-hidden="true">↗</span></a></p>
 """)
 
 for project in projects:
@@ -222,7 +223,7 @@ for project in projects:
             "softwareVersion": software["version"], "publisher": {"@id": base + "#organization"},
             "sameAs": [project["source"]],
         }
-    render(route, f"{name} | {project['field']} | Omnivareth",
+    render(route, f"{name} | {project.get('search_title', project['field'])} | Omnivareth",
            project["summary"], f"""
   <a class="back-link" href="{path("technology/")}"><span aria-hidden="true">←</span> All technology projects</a>
   {masthead(project["field"], name, project["summary"])}
@@ -283,6 +284,21 @@ render("contact/", "Contact | Omnivareth", "Contact Omnivareth at Omnivareth@pro
   <div class="contact-list">
     <section><h2>Business email</h2><a class="contact-address" href="mailto:{email}">{email}</a></section>
     <section><h2>GitHub</h2><a class="text-link" href="{escape(site['github'])}">Founder’s public profile <span aria-hidden="true">↗</span></a><a class="text-link" href="{escape(site['repository'])}">Project Beacon repository <span aria-hidden="true">↗</span></a></section>
+  </div>
+""")
+
+def directory_list(items):
+    return "<ul>" + "".join(
+        f'<li><a href="{path(route)}">{escape(label)}</a></li>'
+        for route, label in items
+    ) + "</ul>"
+
+
+render("sitemap/", "Website Directory | Omnivareth", "Browse every public Omnivareth page, including the technology portfolio, seven software projects, research, engineering updates and collaboration information.", f"""
+  {masthead("Site map", "Website directory", "Explore Omnivareth’s public pages and find the technology, research and collaboration information you need.")}
+  <div class="essays">
+    <section><h2>Explore Omnivareth</h2>{directory_list(nav_pages)}</section>
+    <section><h2>Technology projects</h2>{directory_list([("technology/" + p["slug"] + "/", p["name"] + " — " + p.get("search_title", p["field"])) for p in projects])}</section>
   </div>
 """)
 
