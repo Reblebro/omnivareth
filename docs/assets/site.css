@@ -201,3 +201,13 @@ time { color: var(--gold); font-size: .85rem; }
 @media (prefers-reduced-motion: no-preference) {
   .button, .project-row { transition: background-color .16s, border-color .16s; }
 }
+
+/* One journal section per date, with individual update anchors. */
+.daily-log { align-items: start; }
+.daily-log > h2 { line-height: 1.3; }
+.daily-entry { scroll-margin-top: 1.5rem; }
+.daily-entry h3 { font-size: clamp(1.32rem, 2.3vw, 1.8rem); line-height: 1.2; }
+.daily-entry + .daily-entry { border-top: 1px solid var(--line); margin-top: 1.2rem; padding-top: 1.2rem; }
+.daily-entry .permalink { font-size: .8rem; color: var(--muted); }
+.daily-entry .permalink:hover { color: var(--gold); }
+.daily-entry:target { border-inline-start: 2px solid var(--accent); padding-inline-start: .85rem; }

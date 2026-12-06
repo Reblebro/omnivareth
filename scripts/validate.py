@@ -39,6 +39,10 @@ class Page(HTMLParser):
         self.metadata = {}
         self.canonicals = []
         self.feeds = []
+        self.log_days = []
+        self.log_entries = {}
+        self.current_log_day = None
+        self.log_dates = []
         self.schemas = []
         self.title = ""
         self.in_title = self.in_main = self.in_json = False
@@ -51,6 +55,17 @@ class Page(HTMLParser):
         attributes = dict(attrs)
         if identifier := attributes.get("id"):
             self.ids.add(identifier)
+        if tag == "section" and "data-log-date" in attributes:
+            require(self.current_log_day is None, "Nested daily logs")
+            self.current_log_day = attributes["data-log-date"]
+            self.log_days.append(self.current_log_day)
+            require(attributes.get("id") == "day-" + self.current_log_day, "Invalid daily log anchor")
+        if tag == "article" and "daily-entry" in attributes.get("class", "").split():
+            identifier = attributes.get("id")
+            require(self.current_log_day is not None and identifier and identifier not in self.log_entries, "Invalid daily entry")
+            self.log_entries[identifier] = self.current_log_day
+        if tag == "time" and self.current_log_day is not None:
+            self.log_dates.append((self.current_log_day, attributes.get("datetime")))
         if tag == "main":
             self.in_main = True
             self.main_count += 1
@@ -76,6 +91,8 @@ class Page(HTMLParser):
             self.metadata[key.lower()] = attributes.get("content", "")
 
     def handle_endtag(self, tag):
+        if tag == "section" and self.current_log_day is not None:
+            self.current_log_day = None
         if tag == "main":
             self.in_main = False
         if tag == "title":
@@ -224,6 +241,11 @@ def audit(live=False, *, external=False):
     require(len(set(update_ids)) == len(update_ids), "Duplicate development update IDs")
     require(all(re.fullmatch(r"[a-z0-9-]+", identifier) for identifier in update_ids), "Invalid development update ID")
     require(set(update_ids) <= update_page.ids, "Development update anchors missing")
+    expected_days = sorted({item["date"] for item in updates}, reverse=True)
+    require(update_page.log_days == expected_days, "Expected exactly one daily log per date, newest first")
+    require(update_page.log_dates == [(day, day) for day in expected_days], "Expected exactly one visible date per daily log")
+    require(update_page.log_entries == {item["id"]: item["date"] for item in updates}, "Daily log entry grouping mismatch")
+    require(all("#" + identifier in update_page.links for identifier in update_ids), "Missing individual update permalinks")
     for item in updates:
         require(item["title"] in update_page.main_text and item["body"] in update_page.main_text, "Missing development update content")
         if source := item.get("source"):
