@@ -38,6 +38,7 @@ class Page(HTMLParser):
         self.ids = set()
         self.metadata = {}
         self.canonicals = []
+        self.feeds = []
         self.schemas = []
         self.title = ""
         self.in_title = self.in_main = self.in_json = False
@@ -67,6 +68,8 @@ class Page(HTMLParser):
         if tag == "link":
             if attributes.get("rel") == "canonical":
                 self.canonicals.append(attributes["href"])
+            elif attributes.get("rel") == "alternate" and attributes.get("type") == "application/rss+xml":
+                self.feeds.append(attributes["href"])
             elif attributes.get("rel") in {"stylesheet", "icon", "apple-touch-icon"}:
                 self.assets.append(attributes["href"])
         if tag == "meta" and (key := attributes.get("name") or attributes.get("property")):
@@ -225,6 +228,24 @@ def audit(live=False, *, external=False):
         require(item["title"] in update_page.main_text and item["body"] in update_page.main_text, "Missing development update content")
         if source := item.get("source"):
             require(urlsplit(source).scheme == "https" and source in update_page.links, "Missing HTTPS engineering evidence")
+    feed_url = urljoin(base, "feed.xml")
+    journal_url = urljoin(base, "development/")
+    require([urljoin(journal_url, link) for link in update_page.feeds] == [feed_url], "RSS autodiscovery missing")
+    require(feed_url in {urljoin(journal_url, link) for link in update_page.links}, "RSS subscription link missing")
+    feed = ElementTree.fromstring(site_resource(feed_url))
+    require(feed.tag == "rss" and feed.get("version") == "2.0", "Invalid RSS root")
+    channel = feed.find("channel")
+    require(channel is not None and channel.findtext("link") == journal_url, "RSS channel URL mismatch")
+    self_link = channel.find("{http://www.w3.org/2005/Atom}link")
+    require(self_link is not None and self_link.get("href") == feed_url and self_link.get("rel") == "self", "RSS self link mismatch")
+    items = channel.findall("item")
+    ordered = sorted(updates, key=lambda item: item["date"], reverse=True)
+    require(len(items) == len(ordered), "RSS entry count mismatch")
+    for entry, update in zip(items, ordered):
+        permalink = journal_url + "#" + update["id"]
+        require(entry.findtext("title") == update["title"] and entry.findtext("description") == update["body"], "RSS content differs from public journal")
+        require(entry.findtext("link") == permalink and entry.findtext("guid") == permalink, "RSS permalink mismatch")
+        require(entry.findtext("pubDate") == datetime.fromisoformat(update["date"]).strftime("%a, %d %b %Y 00:00:00 GMT"), "RSS date mismatch")
     directory = pages[urljoin(base, "sitemap/")]
     directory_targets = {urljoin(base + "sitemap/", href) for href in directory.links}
     require(expected_urls - {urljoin(base, "sitemap/")} <= directory_targets, "Website directory omits an indexable page")
@@ -245,6 +266,10 @@ def audit(live=False, *, external=False):
                 external_links.add(target)
                 continue
             destination = parts._replace(fragment="", query="").geturl()
+            if destination == feed_url:
+                require(not parts.fragment and not parts.query, f"Invalid RSS link: {target}")
+                local_link_count += 1
+                continue
             if destination == home_url:
                 require(not parts.fragment, f"Unexpected homepage fragment: {target}")
                 local_link_count += 1
