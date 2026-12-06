@@ -91,7 +91,7 @@ def render(route, title, description, content, *, active=None, indexed=True, sch
         f'<link rel="canonical" href="{canonical}">' if indexed
         else '<meta name="robots" content="noindex">'
     )
-    feed_link = f'<link rel="alternate" type="application/rss+xml" title="Omnivareth development updates" href="{path("feed.xml")}">' if route == "development/" else ""
+    feed_link = f'<link rel="alternate" type="application/rss+xml" title="Omnivareth development updates" href="{path("feed.xml")}">' if route in {"development/", "subscribe/"} else ""
     current = route if active is None else active
     html = f"""<!doctype html>
 <html lang="en">
@@ -262,7 +262,7 @@ for day, group in groupby(ordered_updates, key=lambda item: item["date"]):
     </section>""")
 render("development/", "Development | Omnivareth", "Public engineering updates and milestones from Omnivareth.", f"""
   {masthead("Engineering updates", "Development", "Public milestones, project releases and changes that collaborators can follow.")}
-  <p><a class="text-link" href="{path("feed.xml")}">Subscribe via RSS <span aria-hidden="true">↗</span></a> · Follow development updates in your preferred feed reader.</p>
+  <p><a class="text-link" href="{path("subscribe/")}">Subscribe via RSS <span aria-hidden="true">↗</span></a> · Follow development updates in your preferred feed reader.</p>
   <div class="updates">{''.join(entries)}</div>
 """)
 
@@ -295,9 +295,20 @@ render("contact/", "Contact | Omnivareth", "Official Omnivareth contact informat
   <div class="contact-list communications">
     <section id="business"><h2>Business email</h2><div class="contact-detail"><a class="contact-address" href="mailto:{email}">{email}</a><p><span id="general">General inquiries</span>, business partnerships, <span id="support">technical support</span>, <span id="testing">beta testing</span> and <span id="media">media inquiries</span>.</p><p id="security">For suspected security vulnerabilities, contact us privately by email rather than posting a public issue. Never include passwords, tokens or personal data.</p></div></section>
     <section id="bug-reports"><h2>Project support</h2><div class="contact-detail"><p>Report bugs or request features through the relevant public issue tracker. Include the product version, platform and reproduction steps. Remove private information before posting.</p><ul class="issue-links">{issue_links}</ul><p>For other projects or private reports, use the business email above.</p></div></section>
-    <section id="official-presence"><h2>Official presence</h2><div class="contact-detail"><p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></p><p><a class="text-link" href="{escape(site['repository'])}">Project Beacon repository <span aria-hidden="true">↗</span></a></p><p><a class="text-link" href="{path("development/")}">Development journal <span aria-hidden="true">↗</span></a> · <a class="text-link" href="{path("feed.xml")}">RSS feed <span aria-hidden="true">↗</span></a></p></div></section>
+    <section id="official-presence"><h2>Official presence</h2><div class="contact-detail"><p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></p><p><a class="text-link" href="{escape(site['repository'])}">Project Beacon repository <span aria-hidden="true">↗</span></a></p><p><a class="text-link" href="{path("development/")}">Development journal <span aria-hidden="true">↗</span></a> · <a class="text-link" href="{path("subscribe/")}">Subscribe via RSS <span aria-hidden="true">↗</span></a></p></div></section>
   </div>
 """)
+
+render("subscribe/", "Subscribe | Omnivareth", "Follow Omnivareth’s public engineering updates with a free RSS subscription. No account with Omnivareth is required.", f"""
+  {masthead("Development", "Follow our progress", "Follow our public engineering milestones and software updates in your preferred RSS reader.")}
+  <section class="prose">
+    <h2>RSS subscription address</h2>
+    <p>RSS (Really Simple Syndication) lets a feed reader check for new development updates automatically. It is free to follow and requires no Omnivareth account.</p>
+    <p><a class="contact-address" href="{path("feed.xml")}">{escape(base + "feed.xml")}</a></p>
+    <p>Copy this address into your RSS reader to subscribe. Opening the address directly displays the machine-readable feed, which may look like plain text in your browser.</p>
+    <div class="actions">{button("Read development updates", prefix + "development/", "button primary")}</div>
+  </section>
+""", active="development/")
 
 def directory_list(items):
     return "<ul>" + "".join(
@@ -309,7 +320,7 @@ def directory_list(items):
 render("sitemap/", "Website Directory | Omnivareth", "Browse every public Omnivareth page, including the technology portfolio, seven software projects, research, engineering updates and collaboration information.", f"""
   {masthead("Site map", "Website directory", "Explore Omnivareth’s public pages and find the technology, research and collaboration information you need.")}
   <div class="essays">
-    <section><h2>Explore Omnivareth</h2>{directory_list(nav_pages + [("about/", "Founder and company"), ("contact/", "Contact details")])}</section>
+    <section><h2>Explore Omnivareth</h2>{directory_list(nav_pages + [("about/", "Founder and company"), ("contact/", "Contact details"), ("subscribe/", "RSS subscriptions")])}</section>
     <section><h2>Technology projects</h2>{directory_list([("technology/" + p["slug"] + "/", p["name"] + " — " + p.get("search_title", p["field"])) for p in projects])}</section>
   </div>
 """)
