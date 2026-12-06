@@ -5,7 +5,7 @@ from html import escape
 from itertools import groupby
 from pathlib import Path
 from shutil import copytree
-from urllib.parse import quote, urlsplit
+from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 import json
 from validate import audit
@@ -22,7 +22,6 @@ def read_data(name):
 site = read_data("site")
 projects = read_data("projects")
 updates = read_data("updates")
-contacts = read_data("contacts")
 base = site["base_url"].rstrip("/") + "/"
 prefix = urlsplit(base).path
 home_url = site["home_url"]
@@ -287,10 +286,6 @@ render("about/", f"About Omnivareth | {site['founder']}, Founder & CEO", about_d
   </div>
 """, schema=founder_schema)
 
-contact_rows = []
-for item in contacts:
-    mail = f"mailto:{email}?subject={quote(item['subject'], safe='')}"
-    contact_rows.append(f"""<section id="{escape(item['id'])}"><h2>{escape(item['title'])}</h2><div class="contact-detail"><p>{escape(item['description'])}</p><a class="text-link" href="{escape(mail)}">{escape(item['label'])} <span aria-hidden="true">↗</span></a></div></section>""")
 issue_links = "".join(
     f'<li><a class="text-link" href="{escape(project["source"] + "/issues")}">{escape(project["name"])} issues <span aria-hidden="true">↗</span></a></li>'
     for project in projects if project.get("source")
@@ -298,9 +293,8 @@ issue_links = "".join(
 render("contact/", "Contact | Omnivareth", "Official Omnivareth contact information, business inquiries, software support, bug reports, beta testing, security and media inquiries.", f"""
   {masthead("Communications", "Get in touch", "Contact Omnivareth about our software, business opportunities, research, testing or security.")}
   <div class="contact-list communications">
-    <section><h2>Official email</h2><div class="contact-detail"><a class="contact-address" href="mailto:{email}">{email}</a><p>All inquiry categories use this address. Email links prepare a subject line in your mail app; they do not send automatically.</p></div></section>
-    {''.join(contact_rows)}
-    <section id="bug-reports"><h2>Bug reports &amp; feature requests</h2><div class="contact-detail"><p>Use the relevant public issue tracker for non-sensitive reports. Include your version, platform, expected behavior, actual behavior and reproduction steps. Remove private information from screenshots and logs before posting.</p><ul class="issue-links">{issue_links}</ul><p>For projects without a public issue tracker, use the technical support email above.</p></div></section>
+    <section id="business"><h2>Business email</h2><div class="contact-detail"><a class="contact-address" href="mailto:{email}">{email}</a><p><span id="general">General inquiries</span>, business partnerships, <span id="support">technical support</span>, <span id="testing">beta testing</span> and <span id="media">media inquiries</span>.</p><p id="security">For suspected security vulnerabilities, contact us privately by email rather than posting a public issue. Never include passwords, tokens or personal data.</p></div></section>
+    <section id="bug-reports"><h2>Project support</h2><div class="contact-detail"><p>Report bugs or request features through the relevant public issue tracker. Include the product version, platform and reproduction steps. Remove private information before posting.</p><ul class="issue-links">{issue_links}</ul><p>For other projects or private reports, use the business email above.</p></div></section>
     <section id="official-presence"><h2>Official presence</h2><div class="contact-detail"><p><a class="text-link" href="{escape(site['github'])}">Founder’s public GitHub profile <span aria-hidden="true">↗</span></a></p><p><a class="text-link" href="{escape(site['repository'])}">Project Beacon repository <span aria-hidden="true">↗</span></a></p><p><a class="text-link" href="{path("development/")}">Development journal <span aria-hidden="true">↗</span></a> · <a class="text-link" href="{path("feed.xml")}">RSS feed <span aria-hidden="true">↗</span></a></p></div></section>
   </div>
 """)
