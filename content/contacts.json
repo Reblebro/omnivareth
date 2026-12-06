@@ -1,0 +1,44 @@
+[
+  {
+    "id": "general",
+    "title": "General inquiries",
+    "description": "Questions about Omnivareth, our public projects or the organization.",
+    "subject": "[Omnivareth] General inquiry",
+    "label": "Email general inquiries"
+  },
+  {
+    "id": "business",
+    "title": "Business & partnerships",
+    "description": "Technical collaboration, business opportunities and proposals for working together.",
+    "subject": "[Omnivareth] Business inquiry",
+    "label": "Email business inquiries"
+  },
+  {
+    "id": "support",
+    "title": "Technical support",
+    "description": "Questions about installation, compatibility or unexpected behavior. Include the product name, version, operating system and a short description.",
+    "subject": "[Omnivareth] Technical support",
+    "label": "Email technical support"
+  },
+  {
+    "id": "testing",
+    "title": "Community & beta testing",
+    "description": "Express interest in testing early builds, sharing feedback or proposing features. Include the product and platform you are interested in.",
+    "subject": "[Omnivareth] Testing and feedback",
+    "label": "Email testing and feedback"
+  },
+  {
+    "id": "security",
+    "title": "Security reporting",
+    "description": "Report suspected vulnerabilities privately by email, not in a public issue. Include the affected product and version, impact and reproduction details. Do not include passwords, tokens or personal data.",
+    "subject": "[Omnivareth] Private security report",
+    "label": "Email a private security report"
+  },
+  {
+    "id": "media",
+    "title": "Press & media",
+    "description": "Company information, interviews, public announcements and requests to use official branding.",
+    "subject": "[Omnivareth] Media inquiry",
+    "label": "Email media inquiries"
+  }
+]
