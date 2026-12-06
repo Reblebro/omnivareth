@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Omnivareth development updates</title>
+    <link>https://reblebro.github.io/omnivareth/development/</link>
+    <description>Public engineering milestones and development updates from Omnivareth.</description>
+    <language>en</language>
+    <atom:link href="https://reblebro.github.io/omnivareth/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Omnivareth establishes its main homepage</title>
+      <link>https://reblebro.github.io/omnivareth/development/#beacon-homepage</link>
+      <guid isPermaLink="true">https://reblebro.github.io/omnivareth/development/#beacon-homepage</guid>
+      <description>The full company homepage now lives at the root website address. The original company page has become an About and Contact hub, with existing technology and research addresses preserved. The migration passed automated build and live HTTPS validation.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Public release information and deployment checks improved</title>
+      <link>https://reblebro.github.io/omnivareth/development/#beacon-release-information</link>
+      <guid isPermaLink="true">https://reblebro.github.io/omnivareth/development/#beacon-release-information</guid>
+      <description>Aether and !Scale now display verified release dates, package formats, checksum availability and known limitations. Automated validation checks the generated pages and their publicly deployed HTTPS versions.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Search discovery and website directory improved</title>
+      <link>https://reblebro.github.io/omnivareth/development/#beacon-search-discovery</link>
+      <guid isPermaLink="true">https://reblebro.github.io/omnivareth/development/#beacon-search-discovery</guid>
+      <description>Descriptive page titles, a human-readable directory and XML sitemap coverage make the public technology portfolio easier to discover. Automated checks verify page metadata and internal links. Search engine indexing and ranking remain controlled by the search providers.</description>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Project Beacon opens Omnivareth’s public site</title>
+      <link>https://reblebro.github.io/omnivareth/development/#beacon-launch</link>
+      <guid isPermaLink="true">https://reblebro.github.io/omnivareth/development/#beacon-launch</guid>
+      <description>Project Beacon brings together Omnivareth’s technology portfolio, research directions and collaboration information. The project directory identifies repositories and releases that are publicly available.</description>
+      <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

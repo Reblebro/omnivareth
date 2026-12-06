@@ -90,6 +90,7 @@ def render(route, title, description, content, *, active=None, indexed=True, sch
         f'<link rel="canonical" href="{canonical}">' if indexed
         else '<meta name="robots" content="noindex">'
     )
+    feed_link = f'<link rel="alternate" type="application/rss+xml" title="Omnivareth development updates" href="{path("feed.xml")}">' if route == "development/" else ""
     current = route if active is None else active
     html = f"""<!doctype html>
 <html lang="en">
@@ -118,7 +119,7 @@ def render(route, title, description, content, *, active=None, indexed=True, sch
   <link rel="icon" type="image/png" sizes="32x32" href="{path("assets/favicon.png")}">
   <link rel="apple-touch-icon" href="{path("assets/icon.png")}">
   <link rel="stylesheet" href="{path("assets/site.css")}">
-  {structured}
+  {structured}{feed_link}
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
@@ -252,6 +253,7 @@ for update in sorted(updates, key=lambda item: item["date"], reverse=True):
     </article>""")
 render("development/", "Development | Omnivareth", "Public engineering updates and milestones from Omnivareth.", f"""
   {masthead("Engineering updates", "Development", "Public milestones, project releases and changes that collaborators can follow.")}
+  <p><a class="text-link" href="{path("feed.xml")}">Subscribe via RSS <span aria-hidden="true">↗</span></a> · Follow development updates in your preferred feed reader.</p>
   <div class="updates">{''.join(entries)}</div>
 """)
 
@@ -310,5 +312,32 @@ for url in pages:
 ET.indent(sitemap)
 ET.ElementTree(sitemap).write(PUBLISH / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 (PUBLISH / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {base}sitemap.xml\n", encoding="utf-8")
+# Generate a deterministic RSS feed from the same reviewed public journal.
+feed_lines = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+    '  <channel>',
+    '    <title>Omnivareth development updates</title>',
+    f'    <link>{escape(base + "development/")}</link>',
+    '    <description>Public engineering milestones and development updates from Omnivareth.</description>',
+    '    <language>en</language>',
+    f'    <atom:link href="{escape(base + "feed.xml")}" rel="self" type="application/rss+xml"/>',
+]
+for update in sorted(updates, key=lambda item: item["date"], reverse=True):
+    permalink = escape(base + "development/#" + update["id"])
+    # Journal dates have day precision; RSS represents that day at midnight UTC.
+    published = date.fromisoformat(update["date"]).strftime("%a, %d %b %Y 00:00:00 GMT")
+    feed_lines.extend([
+        '    <item>',
+        f'      <title>{escape(update["title"])}</title>',
+        f'      <link>{permalink}</link>',
+        f'      <guid isPermaLink="true">{permalink}</guid>',
+        f'      <description>{escape(update["body"])}</description>',
+        f'      <pubDate>{published}</pubDate>',
+        '    </item>',
+    ])
+feed_lines.extend(['  </channel>', '</rss>'])
+(PUBLISH / "feed.xml").write_text("\n".join(feed_lines) + "\n", encoding="utf-8")
+
 audit()
 print(f"Rendered and validated {len(pages)} indexable pages for {base}")
