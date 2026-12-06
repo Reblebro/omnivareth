@@ -212,8 +212,19 @@ for project in projects:
     if source := project.get("source"):
         actions.append(button(f"{name} source", source))
     if release := project.get("release"):
-        actions.append(button(f"{name} release", release, "button primary"))
+        actions.append(button(f"{name} downloads and release notes", release, "button primary"))
     links = '<div class="actions">' + "".join(actions) + "</div>" if actions else ""
+    release_info = ""
+    if info := project.get("release_info"):
+        published = date.fromisoformat(info["date"])
+        display = f"{published.day} {published.strftime('%B %Y')}"
+        release_info = f"""
+    <section class="release-info" aria-label="Public release details">
+      <h3>Public release {escape(project["software"]["version"])}</h3>
+      <p>Published <time datetime="{published.isoformat()}">{display}</time> on GitHub.</p>
+      <p>{escape(info["packages"])}</p>
+      <p>{escape(info["note"])}</p>
+    </section>"""
     app_schema = None
     if software := project.get("software"):
         app_schema = {
@@ -230,7 +241,7 @@ for project in projects:
   <section class="prose">
     <h2>Development status</h2>
     <p class="status-label">{escape(project["status"])}</p>
-    <p>{escape(project["detail"])}</p>
+    <p>{escape(project["detail"])}</p>{release_info}
     {development_notice}
     {links}
   </section>

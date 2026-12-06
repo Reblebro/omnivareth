@@ -197,6 +197,15 @@ def audit(live=False, *, external=False):
                     and app.get("url") == urljoin(base, route) and app.get("operatingSystem") == software["platforms"]
                     and app.get("softwareVersion") == software["version"], f"Software schema mismatch for {route}")
 
+    for route, project in project_routes.items():
+        if info := project.get("release_info"):
+            page = pages[urljoin(base, route)]
+            require(project.get("release") in page.links, f"Missing public release link for {route}")
+            text = " ".join(page.main_text)
+            require(all(info[key] in text for key in ("packages", "note")), f"Missing public release details for {route}")
+            date_value = datetime.fromisoformat(info["date"])
+            require(f"{date_value.day} {date_value.strftime('%B %Y')}" in text, f"Missing release date for {route}")
+
     directory = pages[urljoin(base, "sitemap/")]
     directory_targets = {urljoin(base + "sitemap/", href) for href in directory.links}
     require(expected_urls - {urljoin(base, "sitemap/")} <= directory_targets, "Website directory omits an indexable page")

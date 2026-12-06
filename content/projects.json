@@ -32,7 +32,12 @@
       "platforms": "Linux, Windows",
       "category": "BrowserApplication"
     },
-    "search_title": "Lightweight Web Browser for Linux & Windows"
+    "search_title": "Lightweight Web Browser for Linux & Windows",
+    "release_info": {
+      "date": "2026-12-01",
+      "packages": "64-bit Linux executable and unsigned Windows installer. SHA256SUMS.txt is provided.",
+      "note": "This is an opt-in preview, not a verified replacement for another browser. Windows automatic installation and rollback are incomplete; live sign-in and ChatGPT image upload remain unverified."
+    }
   },
   {
     "slug": "nexio",
@@ -78,6 +83,11 @@
       "platforms": "Windows, Linux",
       "category": "GameApplication"
     },
-    "search_title": "Scale-Changing Exploration & Building Game"
+    "search_title": "Scale-Changing Exploration & Building Game",
+    "release_info": {
+      "date": "2026-12-02",
+      "packages": "64-bit Linux and Windows ZIP packages, Windows Continuum recovery ZIP and SHA256SUMS.txt.",
+      "note": "Hosted package acceptance and migration tests passed. Physical controller gyro behavior and the inherited legacy horror scenario are not fully verified."
+    }
   }
 ]

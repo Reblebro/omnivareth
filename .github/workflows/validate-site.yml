@@ -22,3 +22,17 @@ jobs:
         run: |
           git diff --exit-code -- docs
           test -z "$(git ls-files --others --exclude-standard docs)"
+  live:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify public HTTPS pages after deployment
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8; do
+            if python3 scripts/validate.py --live; then exit 0; fi
+            sleep 20
+          done
+          exit 1
