@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 import re
 from urllib.error import HTTPError
-from urllib.parse import parse_qs, quote, unquote, urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 from urllib.request import urlopen
 from urllib.robotparser import RobotFileParser
 from xml.etree import ElementTree
@@ -274,14 +274,10 @@ def audit(live=False, *, external=False):
     require(urljoin(base, "sitemap/") in {urljoin(base + "technology/", href) for href in pages[urljoin(base, "technology/")].links}, "Website directory is not linked from Technology")
 
     contact_page = pages[urljoin(base, "contact/")]
-    contacts = load_json("contacts.json")
-    require(len({item["id"] for item in contacts}) == len(contacts), "Duplicate contact categories")
-    require(len({item["subject"] for item in contacts}) == len(contacts), "Duplicate contact subjects")
-    require("security" in {item["id"] for item in contacts}, "Private security reporting missing")
-    for item in contacts:
-        require(re.fullmatch(r"[a-z0-9-]+", item["id"]) and item["id"] in contact_page.ids, "Missing contact category")
-        require(all(item[key] in contact_page.main_text for key in ("title", "description")), "Missing contact content")
-        require(f'mailto:{site["email"]}?subject={quote(item["subject"], safe="")}' in contact_page.links, "Missing contact email route")
+    require([link for link in contact_page.links if urlsplit(link).scheme == "mailto"] == ["mailto:" + site["email"]], "Contact page must have exactly one business email link")
+    require({"Business email", "Project support", "Official presence"} <= set(contact_page.main_text), "Contact sections missing")
+    require({"general", "business", "support", "testing", "security", "media", "bug-reports", "official-presence"} <= contact_page.ids, "Legacy contact anchors missing")
+    require("For suspected security vulnerabilities, contact us privately by email rather than posting a public issue. Never include passwords, tokens or personal data." in contact_page.main_text, "Private security reporting guidance missing")
     require({project["source"] + "/issues" for project in projects if project.get("source")} <= set(contact_page.links), "Missing project issue tracker")
     require(all(urljoin(base, route) in {urljoin(base + "contact/", link) for link in contact_page.links} for route in ("development/", "feed.xml")), "Missing public communications links")
 
@@ -294,10 +290,7 @@ def audit(live=False, *, external=False):
             parts = urlsplit(target)
             if parts.scheme == "mailto":
                 require(parts.path == site["email"], f"Incorrect business email on {url}")
-                require(not parts.fragment, "Unexpected mail link fragment")
-                if parts.query:
-                    query = parse_qs(parts.query, strict_parsing=True)
-                    require(set(query) == {"subject"} and len(query["subject"]) == 1 and query["subject"][0] in {item["subject"] for item in contacts}, "Unexpected email subject or mail parameters")
+                require(not parts.fragment and not parts.query, "Unexpected mail link parameters")
                 continue
             if (parts.scheme, parts.netloc) != (urlsplit(base).scheme, urlsplit(base).netloc):
                 require(parts.scheme == "https", f"Unexpected non-HTTPS link on {url}")
