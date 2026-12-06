@@ -211,3 +211,10 @@ time { color: var(--gold); font-size: .85rem; }
 .daily-entry .permalink { font-size: .8rem; color: var(--muted); }
 .daily-entry .permalink:hover { color: var(--gold); }
 .daily-entry:target { border-inline-start: 2px solid var(--accent); padding-inline-start: .85rem; }
+
+/* Communications hub: retain the existing responsive two-column layout. */
+.communications .contact-detail { min-width: 0; }
+.communications .contact-detail p { max-width: 42rem; margin: 0 0 .65rem; color: var(--text); overflow-wrap: anywhere; }
+.communications .contact-address { display: inline-block; margin-bottom: .65rem; }
+.communications .issue-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .4rem 1.4rem; list-style: none; padding: 0; margin: .9rem 0; }
+.communications section { scroll-margin-top: 1.5rem; }
