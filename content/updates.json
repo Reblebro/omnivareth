@@ -1,5 +1,11 @@
 [
   {
+    "date": "2026-12-09",
+    "id": "beacon-public-portfolio",
+    "title": "Omnivareth updates its public technology portfolio",
+    "body": "The public technology directory now includes Veykreth, an alpha runtime inspection framework, and refreshed development status for Voramnia, Parallax, Nexio and Moros. Voramnia prioritizes the x86-64 laptop environment; Parallax remains a mobile web prototype, and Nexio and Moros have public placeholder repositories. The portfolio distinguishes available software, development checkpoints and research from future releases."
+  },
+  {
     "date": "2026-12-05",
     "id": "beacon-homepage",
     "title": "Omnivareth establishes its main homepage",

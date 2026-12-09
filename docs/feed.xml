@@ -8,6 +8,13 @@
     <language>en</language>
     <atom:link href="https://reblebro.github.io/omnivareth/feed.xml" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Omnivareth updates its public technology portfolio</title>
+      <link>https://reblebro.github.io/omnivareth/development/#beacon-public-portfolio</link>
+      <guid isPermaLink="true">https://reblebro.github.io/omnivareth/development/#beacon-public-portfolio</guid>
+      <description>The public technology directory now includes Veykreth, an alpha runtime inspection framework, and refreshed development status for Voramnia, Parallax, Nexio and Moros. Voramnia prioritizes the x86-64 laptop environment; Parallax remains a mobile web prototype, and Nexio and Moros have public placeholder repositories. The portfolio distinguishes available software, development checkpoints and research from future releases.</description>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
       <title>Omnivareth establishes its main homepage</title>
       <link>https://reblebro.github.io/omnivareth/development/#beacon-homepage</link>
       <guid isPermaLink="true">https://reblebro.github.io/omnivareth/development/#beacon-homepage</guid>

@@ -182,8 +182,8 @@ render("", "About & Contact | Omnivareth", "Meet Omnivareth, its founder Richard
   <div class="actions">{button("Return to homepage", home_url, "button primary")}</div>
 """, schema=organization_schema)
 
-render("technology/", "Software & Technology Projects | Omnivareth", "Explore Aether Browser, Naroth AI research, Voramnia OS, Nexio Android emulation, Parallax, Moros and !Scale, an exploration and building game.", f"""
-  {masthead("Portfolio", "Technology", "Seven projects explore different parts of the software stack. Each entry identifies what you can access today.")}
+render("technology/", "Software & Technology Projects | Omnivareth", "Explore Omnivareth's public software portfolio: !Scale, Aether, Voramnia, Parallax, Nexio, Moros and Veykreth, plus public autonomous intelligence research.", f"""
+  {masthead("Portfolio", "Technology", "Seven public software repositories and one public research overview. Each entry identifies what you can access today.")}
   {development_notice}
   {project_list(projects)}
   <p><a class="text-link" href="{path("sitemap/")}">Browse the complete website directory <span aria-hidden="true">↗</span></a></p>
@@ -194,7 +194,7 @@ for project in projects:
     route = "technology/" + project["slug"] + "/"
     actions = []
     if source := project.get("source"):
-        actions.append(button(f"{name} source", source))
+        actions.append(button(f"{name} repository" if project["status"] == "Public placeholder" else f"{name} source", source))
     if release := project.get("release"):
         actions.append(button(f"{name} downloads and release notes", release, "button primary"))
     links = '<div class="actions">' + "".join(actions) + "</div>" if actions else ""
@@ -317,7 +317,7 @@ def directory_list(items):
     ) + "</ul>"
 
 
-render("sitemap/", "Website Directory | Omnivareth", "Browse every public Omnivareth page, including the technology portfolio, seven software projects, research, engineering updates and collaboration information.", f"""
+render("sitemap/", "Website Directory | Omnivareth", "Browse every public Omnivareth page, including the technology portfolio, public software and research projects, engineering updates and collaboration information.", f"""
   {masthead("Site map", "Website directory", "Explore Omnivareth’s public pages and find the technology, research and collaboration information you need.")}
   <div class="essays">
     <section><h2>Explore Omnivareth</h2>{directory_list(nav_pages + [("about/", "Founder and company"), ("contact/", "Contact details"), ("subscribe/", "RSS subscriptions")])}</section>
