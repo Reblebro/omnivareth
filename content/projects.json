@@ -95,7 +95,7 @@
     "name": "Veykreth",
     "field": "Developer tools",
     "status": "Public alpha source",
-    "summary": "A lightweight framework for inspecting and editing registered application state.",
+    "summary": "A lightweight framework for inspecting and modifying application state in real time.",
     "detail": "Veykreth provides explicitly registered state inspection, validated editing, value freezing, bounded undo and an audit history. Its public alpha includes a demonstration workbench and a mobile web prototype. Native iOS installation and signing remain unverified. It does not attach to other applications or provide arbitrary process memory access.",
     "source": "https://github.com/Reblebro/Veykreth",
     "search_title": "Runtime State Inspection Framework"
