@@ -1,12 +1,9 @@
-# Omnivareth | Project Beacon
+# Omnivareth | Project Beacon compatibility site
 
-Public website for Omnivareth. The site is published on GitHub Pages from `main` → `/docs`.
+The canonical website and its maintenance source moved to [Reblebro/reblebro.github.io](https://github.com/Reblebro/reblebro.github.io).
 
-**Live site** [omnivareth](https://reblebro.github.io/omnivareth/)
+Visit [Omnivareth](https://reblebro.github.io/) or [About us](https://reblebro.github.io/omnivareth/).
 
-- `content/` holds the public identity, project directory and development announcements.
-- `static/` holds styles and web image derivatives.
-- `scripts/build.py` generates the HTML, sitemap and public asset tree in `docs/`.
-- `handbook/` contains the owner’s maintenance and deployment instructions.
+This repository's GitHub Pages deployment remains active for the About Us address and compatibility redirects from previous /omnivareth/ pages. The former content and renderer are retained in Git history; do not regenerate the retired project-site directory. Future public website changes belong in the canonical repository. Synchronize this project's About page and legacy RSS snapshot if those outputs change, and add redirects if needed. The canonical RSS address is https://reblebro.github.io/feed.xml.
 
-Use Python 3.9 or newer and run `python3 scripts/build.py` to regenerate the static website. Review the resulting diff and commit the source and generated pages together. See [How to update](handbook/HOW-TO-UPDATE.md) for editing, preview and rollback.
+Run python3 scripts/validate.py to verify the compatibility pages. Existing Google verification files and legacy assets are retained.
